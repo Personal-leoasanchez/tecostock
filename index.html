@@ -320,27 +320,17 @@
                             <h2 class="text-base font-bold text-white flex items-center gap-2">
                                 <i class="fa-solid fa-dolly text-blue-500"></i> Ingreso de Materiales (Pañol)
                             </h2>
-                            <p class="text-xs text-slate-400">Sumá materiales manualmente o subí captura de la planilla de reposición entregada por Pañol.</p>
+                            <p class="text-xs text-slate-400">Sumá materiales que retirás físicamente del Pañol (manual o subiendo foto de la entrega).</p>
                         </div>
                         <button type="button" onclick="triggerDriveMaterialsScreenshot()" class="px-3.5 py-2 bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold rounded-xl shadow flex items-center gap-1.5 transition-all">
-                            <i class="fa-solid fa-image"></i> Captura Reposición Pañol
+                            <i class="fa-solid fa-image"></i> Captura Entrega Pañol
                         </button>
                         <input type="file" id="drive-mat-screenshot-input" accept="image/*" multiple class="hidden" onchange="handleDriveMaterialsScreenshotSelected(event)">
                     </div>
 
                     <div id="drive-mat-processing-banner" class="hidden bg-cyan-950/60 border border-cyan-500/40 rounded-xl p-3 flex items-center gap-2.5 text-xs text-cyan-200">
                         <i class="fa-solid fa-circle-notch fa-spin text-cyan-400 text-base"></i>
-                        <span>Analizando captura de Reposición Pañol (Materiales y cantidades)...</span>
-                    </div>
-                        <button type="button" onclick="triggerDriveMaterialsScreenshot()" class="px-3.5 py-2 bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold rounded-xl shadow flex items-center gap-1.5 transition-all">
-                            <i class="fa-solid fa-image"></i> Captura Drive SAP
-                        </button>
-                        <input type="file" id="drive-mat-screenshot-input" accept="image/*" multiple class="hidden" onchange="handleDriveMaterialsScreenshotSelected(event)">
-                    </div>
-
-                    <div id="drive-mat-processing-banner" class="hidden bg-cyan-950/60 border border-cyan-500/40 rounded-xl p-3 flex items-center gap-2.5 text-xs text-cyan-200">
-                        <i class="fa-solid fa-circle-notch fa-spin text-cyan-400 text-base"></i>
-                        <span>Analizando captura del Drive SAP (Materiales y cantidades)...</span>
+                        <span>Analizando captura de Entrega Pañol (Materiales y cantidades)...</span>
                     </div>
 
                     <!-- Filtro Favoritos / Todos + Accesos Rápidos -->
@@ -846,7 +836,7 @@
                         </div>
                         <div class="flex flex-wrap gap-1.5">
                             <button type="button" onclick="triggerDriveRealSapCompareScreenshot()" class="px-3 py-1.5 bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold rounded-lg shadow">
-                                <i class="fa-solid fa-scale-balanced mr-1"></i> Comparar vs. Captura Drive SAP
+                                <i class="fa-solid fa-cloud-arrow-up mr-1"></i> Cargar Captura Drive SAP
                             </button>
                             <button type="button" onclick="exportRealSapToExcel('download')" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-emerald-300 text-xs font-semibold rounded-lg border border-slate-700">
                                 <i class="fa-solid fa-file-excel mr-1"></i> Excel
