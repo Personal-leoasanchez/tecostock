@@ -29,9 +29,9 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- Google Fonts Inter -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    <!-- Quagga2: Motor especializado de alta velocidad para códigos de barras 1D (Code 128, Code 39, EAN, ITF) -->
+    <!-- Quagga2: Motor especializado de alta velocidad para códigos de barras 1D -->
     <script src="https://cdn.jsdelivr.net/npm/@ericblade/quagga2@1.8.4/dist/quagga.min.js"></script>
-    <!-- Tesseract.js: OCR local de respaldo por si el usuario elige trabajar sin clave de Google AI Studio -->
+    <!-- Tesseract.js: OCR local de respaldo -->
     <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
     <!-- jsPDF + AutoTable para exportación real en PDF -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -150,7 +150,7 @@
                         <i class="fa-solid fa-circle-notch fa-spin text-blue-400 text-lg"></i>
                         <div>
                             <p class="text-xs font-bold text-white">Analizando imagen de la OT...</p>
-                            <p class="text-[11px] text-blue-300">Detectando N° de orden, códigos SAP, cantidades y series/MACs ([C] Consumo / [R] Retiro).</p>
+                            <p id="ot-processing-subtitle" class="text-[11px] text-blue-300">Detectando N° de orden, códigos SAP, cantidades y series/MACs ([C] Consumo / [R] Retiro).</p>
                         </div>
                     </div>
                     <button type="button" onclick="cancelOTProcessing()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold rounded-lg border border-slate-700 shrink-0">
@@ -482,7 +482,6 @@
 
                 <!-- 4.1 MOVIMIENTOS -->
                 <div id="hist-subview-movimientos" class="space-y-3">
-                    <!-- Resumen de Producción en el Informe (Día / Semana / Mes + Desglose diario) -->
                     <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-3">
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <span class="text-xs font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
@@ -572,7 +571,7 @@
                     </div>
                 </div>
 
-                <!-- 4.2A FALLAS DE ORIGEN (DEVOLUCIÓN A DEPÓSITO) -->
+                <!-- 4.2A FALLAS DE ORIGEN -->
                 <div id="hist-subview-fallas" class="space-y-3 hidden">
                     <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-950 p-3 rounded-xl border border-slate-800">
                         <span class="text-xs font-semibold text-slate-300">Equipos retirados de disponible por Falla de Origen para devolver a Depósito</span>
@@ -707,7 +706,6 @@
 
                 <!-- 4.5 PEDIDO PAÑOL (MATERIALES SAP + HERRAMIENTAS / EPP CON AUTORIZACIÓN SUPERVISOR) -->
                 <div id="hist-subview-pedido" class="space-y-4 hidden">
-                    <!-- Selector de Sub-modo: Materiales SAP vs Herramientas y EPP -->
                     <div class="grid grid-cols-2 gap-2 bg-slate-950 p-1.5 rounded-xl border border-slate-800">
                         <button type="button" id="pedido-mode-btn-mat" onclick="switchPedidoSubMode('materiales')" class="py-2 px-3 rounded-lg text-xs font-bold bg-blue-600 text-white shadow transition-all flex items-center justify-center gap-1.5">
                             <i class="fa-solid fa-boxes-stacked"></i> Materiales SAP (Faltantes)
@@ -755,7 +753,7 @@
                         </div>
                     </div>
 
-                    <!-- BLOQUE B: PEDIDO HERRAMIENTAS Y EPP CON AUTORIZACIÓN DE SUPERVISOR -->
+                    <!-- BLOQUE B: PEDIDO HERRAMIENTAS Y EPP CON GESTIÓN DIRECTA DEL SUPERVISOR -->
                     <div id="pedido-subbox-herramientas" class="space-y-4 hidden">
                         <div class="bg-slate-950 border border-amber-500/30 rounded-xl p-4 space-y-3">
                             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -763,14 +761,18 @@
                                     <h3 class="text-xs font-bold text-amber-300 flex items-center gap-1.5">
                                         <i class="fa-solid fa-helmet-safety"></i> Solicitud de Herramientas y EPP (Cambio o Faltante)
                                     </h3>
-                                    <p class="text-[11px] text-slate-400 mt-0.5">Requiere código de validación de tu Supervisor asignado antes de enviarse a Depósito.</p>
+                                    <p class="text-[11px] text-slate-400 mt-0.5">Enviá la solicitud a tu Supervisor asignado; él la aprueba, la envía directo a Nacho (Depósito) y te devuelve el Código de Gestión.</p>
                                 </div>
-                                <button type="button" onclick="openToolsCatalogEditorModal()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 text-[11px] font-bold rounded-lg flex items-center gap-1.5">
-                                    <i class="fa-solid fa-pen-to-square"></i> Editar Lista / SAP
-                                </button>
+                                <div class="flex items-center gap-2">
+                                    <span class="px-2.5 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-[11px] font-bold">
+                                        Completadas: <strong id="epp-completed-counter">0</strong>
+                                    </span>
+                                    <button type="button" onclick="openToolsCatalogEditorModal()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 text-[11px] font-bold rounded-lg flex items-center gap-1.5">
+                                        <i class="fa-solid fa-pen-to-square"></i> Lista SAP (61)
+                                    </button>
+                                </div>
                             </div>
 
-                            <!-- Selección de Supervisor Asignado -->
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                                 <div>
                                     <label class="block text-[11px] font-bold text-slate-300 mb-1">1. Supervisor Asignado (Obligatorio):</label>
@@ -788,11 +790,10 @@
                                 </div>
                             </div>
 
-                            <!-- Agregar ítem del catálogo de Herramientas / EPP -->
                             <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 pt-1">
                                 <select id="epp-item-select" class="sm:col-span-6 bg-slate-900 border border-slate-700 focus:border-amber-500 rounded-xl px-3 py-2 text-xs text-white outline-none"></select>
                                 <input type="number" id="epp-item-qty" min="1" value="1" class="sm:col-span-2 bg-slate-900 border border-slate-700 focus:border-amber-500 rounded-xl px-2 py-2 text-xs font-bold text-white text-center outline-none">
-                                <input type="text" id="epp-item-obs" placeholder="Obs. (ej: Talle 42 / roto)" class="sm:col-span-4 bg-slate-900 border border-slate-700 focus:border-amber-500 rounded-xl px-3 py-2 text-xs text-white outline-none">
+                                <input type="text" id="epp-item-obs" placeholder="Obs. (ej: Talle / roto)" class="sm:col-span-4 bg-slate-900 border border-slate-700 focus:border-amber-500 rounded-xl px-3 py-2 text-xs text-white outline-none">
                             </div>
                             <div class="flex justify-end">
                                 <button type="button" onclick="addItemToEppDraftQueue()" class="px-3.5 py-2 bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold rounded-xl shadow flex items-center gap-1.5">
@@ -800,20 +801,21 @@
                                 </button>
                             </div>
 
-                            <!-- Lista borrador antes de generar solicitud -->
                             <div id="epp-draft-list" class="space-y-1.5"></div>
 
                             <div class="flex flex-wrap justify-end gap-2 pt-2 border-t border-slate-800">
                                 <button type="button" onclick="clearEppDraftQueue()" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold rounded-xl">Limpiar</button>
                                 <button type="button" onclick="createEppAuthorizationRequest()" class="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded-xl shadow flex items-center gap-1.5">
-                                    <i class="fa-solid fa-paper-plane"></i> Generar Solicitud y Pedir OK al Supervisor
+                                    <i class="fa-solid fa-paper-plane"></i> Enviar Solicitud a mi Supervisor
                                 </button>
                             </div>
                         </div>
 
-                        <!-- Historial de Solicitudes de Herramientas y EPP -->
                         <div class="space-y-2">
-                            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">Solicitudes de Herramientas / EPP Registradas</h4>
+                            <div class="flex items-center justify-between">
+                                <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">Historial y Seguimiento de Solicitudes EPP / Herramientas</h4>
+                                <span id="epp-completed-summary-badge" class="text-[11px] text-emerald-400 font-bold">0 Solicitudes Completadas</span>
+                            </div>
                             <div id="epp-requests-container" class="space-y-3"></div>
                         </div>
                     </div>
@@ -847,7 +849,6 @@
                         </div>
                     </div>
 
-                    <!-- KPIs Resumen Real SAP -->
                     <div class="grid grid-cols-3 gap-2.5">
                         <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 text-center">
                             <p class="text-[10px] font-bold uppercase text-slate-400">Coinciden (Dif. 0)</p>
@@ -863,7 +864,6 @@
                         </div>
                     </div>
 
-                    <!-- Filtro de vista del Reporte Real SAP -->
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <div class="inline-flex rounded-lg bg-slate-950 p-1 border border-slate-800">
                             <button type="button" id="realsap-filter-diff" onclick="setRealSapFilterMode('DIFF')" class="px-3 py-1 rounded-md text-xs font-bold bg-cyan-600 text-white shadow">
@@ -896,83 +896,57 @@
     </main>
 
     <!-- ========================================================= -->
-    <!-- MODAL 1: CÁMARA EN VIVO Y ESCÁNER DE CÓDIGO DE BARRAS     -->
+    <!-- MODAL 8: PANEL SUPERVISOR APROBAR Y ENVIAR A NACHO (EPP)  -->
     <!-- ========================================================= -->
-    <div id="camera-live-modal" class="fixed inset-0 bg-black/90 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
-        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-5 shadow-2xl space-y-4">
-            <div class="flex items-center justify-between">
-                <h3 id="camera-modal-title" class="text-sm font-bold text-white flex items-center gap-2">
-                    <i class="fa-solid fa-camera text-blue-500"></i> Cámara en Vivo
-                </h3>
-                <button type="button" onclick="closeLiveCameraModal()" class="text-slate-400 hover:text-white p-1">
+    <div id="supervisor-auth-modal" class="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-slate-900 border border-emerald-500/40 rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4 my-auto">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <div>
+                    <h3 class="text-base font-bold text-white flex items-center gap-2">
+                        <i class="fa-solid fa-file-signature text-emerald-400"></i> Gestión y Envío a Depósito (Nacho)
+                    </h3>
+                    <p id="super-auth-identity-label" class="text-xs text-emerald-300 font-semibold mt-0.5">Supervisor habilitado</p>
+                </div>
+                <button type="button" onclick="document.getElementById('supervisor-auth-modal').classList.add('hidden')" class="text-slate-400 hover:text-white p-1">
                     <i class="fa-solid fa-xmark text-base"></i>
                 </button>
             </div>
-            <p id="camera-modal-hint" class="text-xs text-slate-400">Enfocá con claridad y presioná Capturar.</p>
-            <!-- Vista de Cámara para Captura de OT -->
-            <div id="ot-video-wrapper" class="relative rounded-xl overflow-hidden bg-black border border-slate-800 aspect-video flex items-center justify-center">
-                <video id="live-camera-video" autoplay playsinline muted class="w-full h-full object-cover"></video>
+            <p class="text-xs text-slate-300 leading-relaxed">
+                Pegá el mensaje completo que te envió el técnico por WhatsApp (o ingresá el <strong class="text-white">N° de Solicitud</strong>). Al aprobar por sistema se envía directo a <strong class="text-emerald-400">Nacho (Depósito)</strong> y se genera el <strong class="text-amber-300">Código de Gestión</strong> para devolvérselo al técnico:
+            </p>
+            <div class="space-y-2">
+                <label class="block text-[10px] font-bold uppercase text-slate-400">Mensaje de WhatsApp del Técnico o N° Solicitud (Ej: EPP-S036-4821)</label>
+                <textarea id="super-auth-paste-input" rows="4" oninput="parseSupervisorIncomingMessage()" placeholder="Pegá aquí el mensaje que te mandó el técnico o escribí EPP-S036-XXXX..." class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl p-3 text-xs font-mono text-white outline-none"></textarea>
             </div>
-            <!-- Vista de Escáner Interactivo de Código de Barras en Vivo -->
-            <div id="barcode-reader-wrapper" class="hidden space-y-2.5">
-                <div onclick="refocusBarcodeCamera()" class="relative rounded-xl overflow-hidden bg-black border-2 border-emerald-500/60 h-[270px] cursor-pointer">
-                    <video id="barcode-live-video" autoplay playsinline muted class="w-full h-full object-cover"></video>
-                    <!-- Línea Láser Roja Central para apuntar exactamente al código deseado -->
-                    <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
-                        <div class="w-[86%] max-w-[330px] h-[64px] border-2 border-emerald-400 rounded-lg shadow-[0_0_0_9999px_rgba(0,0,0,0.58)] flex items-center justify-center relative">
-                            <div class="w-full h-[2px] bg-rose-500 shadow-[0_0_10px_#f43f5e]"></div>
-                            <span class="absolute -top-5 left-1/2 -translate-x-1/2 bg-slate-950/90 text-emerald-300 text-[10px] font-bold px-2 py-0.5 rounded whitespace-nowrap border border-emerald-500/40">
-                                ALINEÁ LA LÍNEA ROJA SOBRE LA SERIE / MAC
-                            </span>
-                            <span class="absolute -bottom-5 left-1/2 -translate-x-1/2 text-slate-300 text-[10px] whitespace-nowrap">
-                                Tocá la pantalla para reenfocar
-                            </span>
-                        </div>
-                    </div>
+            <div class="grid grid-cols-2 gap-2">
+                <div>
+                    <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">N° Solicitud Detectado</label>
+                    <input type="text" id="super-auth-req-input" oninput="updateSupervisorGeneratedCode()" placeholder="EPP-S036-XXXX" class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl px-3 py-2 text-xs font-mono font-bold text-blue-400 uppercase outline-none">
                 </div>
-                <!-- Previsualización del código leído antes de aceptarlo (por si hay varios códigos juntos) -->
-                <div id="barcode-detected-confirm-box" class="hidden bg-emerald-950/95 border border-emerald-500/70 rounded-xl p-3 flex items-center justify-between gap-2">
-                    <div class="min-w-0">
-                        <p class="text-[10px] font-bold uppercase tracking-wider text-emerald-300">Código detectado en la línea:</p>
-                        <p id="barcode-detected-preview-text" class="text-sm font-mono font-extrabold text-white truncate">---</p>
-                    </div>
-                    <div class="flex items-center gap-1.5 shrink-0">
-                        <button type="button" onclick="retryBarcodeScan()" class="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold rounded-lg border border-slate-700">
-                            <i class="fa-solid fa-rotate-right mr-1"></i> Otro
-                        </button>
-                        <button type="button" onclick="acceptDetectedBarcode()" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-lg shadow">
-                            <i class="fa-solid fa-check mr-1"></i> Usar
-                        </button>
-                    </div>
-                </div>
-                <p id="barcode-reader-status-msg" class="text-[11px] text-emerald-300 text-center font-medium">
-                    <i class="fa-solid fa-crosshairs mr-1"></i> Acercá el celular a ~12 cm hasta que la línea roja cruce el código de barras.
-                </p>
-                <div id="barcode-file-protocol-warning" class="hidden bg-amber-950/80 border border-amber-500/40 rounded-xl p-3 text-left space-y-2">
-                    <p class="text-[11px] text-amber-200 leading-relaxed">
-                        <i class="fa-solid fa-triangle-exclamation text-amber-400 mr-1"></i>
-                        <strong>No se pudo abrir la cámara en vivo:</strong> verificá los permisos de cámara de Chrome o abrí la app desde HTTPS.
-                    </p>
-                    <p class="text-[11px] text-slate-300">
-                        Mientras tanto, tocá <strong>"Cámara Nativa"</strong> acá abajo, sacale foto de cerca al código de barras y lo lee igual.
-                    </p>
+                <div>
+                    <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Almacén / Técnico</label>
+                    <input type="text" id="super-auth-tech-input" placeholder="Ej: S036 (U607875)" class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl px-3 py-2 text-xs font-bold text-white outline-none">
                 </div>
             </div>
-            <div class="flex flex-wrap items-center justify-between gap-2">
-                <div class="flex items-center gap-2">
-                    <button type="button" id="camera-torch-btn" onclick="toggleScannerTorch()" class="hidden px-3 py-2 bg-slate-800 hover:bg-slate-700 text-amber-400 border border-slate-700 text-[11px] font-bold rounded-xl">
-                        <i class="fa-solid fa-bolt mr-1"></i> Linterna
+            <div class="bg-slate-950 border border-emerald-500/30 rounded-xl p-4 space-y-3">
+                <div class="text-center">
+                    <p class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Código de Gestión Generado (para cerrar solicitud del técnico):</p>
+                    <p id="super-auth-output-code" class="text-2xl font-mono font-black tracking-widest text-amber-300 mt-1">------</p>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                    <button type="button" onclick="approveAndSendEppToNacho('mail')" class="px-3 py-2 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded-xl shadow flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-envelope"></i> OK y Enviar Mail a Nacho
                     </button>
-                    <button type="button" onclick="triggerNativeCameraFallback()" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-blue-400 border border-slate-700 text-[11px] font-bold rounded-xl">
-                        <i class="fa-solid fa-mobile-screen mr-1"></i> Cámara Nativa
+                    <button type="button" onclick="approveAndSendEppToNacho('whatsapp')" class="px-3 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-xl shadow flex items-center justify-center gap-1.5">
+                        <i class="fa-brands fa-whatsapp"></i> OK y Enviar WA a Nacho
                     </button>
                 </div>
-                <div class="flex gap-2">
-                    <button type="button" onclick="closeLiveCameraModal()" class="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold rounded-xl">
-                        Cancelar
+                <div class="flex justify-center gap-2 pt-1 border-t border-slate-800">
+                    <button type="button" onclick="copySupervisorAuthCode()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold rounded-lg border border-slate-700">
+                        <i class="fa-solid fa-copy mr-1"></i> Copiar Cód. Gestión
                     </button>
-                    <button type="button" id="camera-capture-btn" onclick="captureFromLiveCamera()" class="px-5 py-2.5 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded-xl shadow flex items-center gap-2">
-                        <i class="fa-solid fa-camera"></i> Capturar Foto
+                    <button type="button" onclick="sendSupervisorAuthCodeWhatsApp()" class="px-3 py-1.5 bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold rounded-lg">
+                        <i class="fa-brands fa-whatsapp mr-1"></i> Enviar Cód. Gestión al Técnico
                     </button>
                 </div>
             </div>
@@ -986,17 +960,21 @@
         <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-5 my-auto max-h-[90vh] overflow-y-auto">
             <div class="flex items-center justify-between border-b border-slate-800 pb-3">
                 <div>
-                    <h3 class="text-base font-bold text-white flex items-center gap-2">
-                        <i class="fa-solid fa-clipboard-check text-blue-500"></i> Verificar Descarga de OT
-                    </h3>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <h3 class="text-base font-bold text-white flex items-center gap-2">
+                            <i class="fa-solid fa-clipboard-check text-blue-500"></i> Verificar Descarga de OT
+                        </h3>
+                        <span id="ot-queue-step-badge" class="hidden px-2.5 py-0.5 rounded-full bg-indigo-500/20 border border-indigo-500/40 text-indigo-300 text-[11px] font-bold">
+                            Captura 1 de 1
+                        </span>
+                    </div>
                     <p class="text-xs text-slate-400">Revisá los datos detectados antes de descontar del stock del móvil.</p>
                 </div>
-                <button type="button" onclick="closeOTVerifyModal()" class="text-slate-400 hover:text-white p-1">
+                <button type="button" onclick="closeOTVerifyModal(true)" class="text-slate-400 hover:text-white p-1" title="Cerrar y cancelar cola">
                     <i class="fa-solid fa-xmark text-lg"></i>
                 </button>
             </div>
 
-            <!-- N° de OT -->
             <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <label for="modal-ot-number" class="text-xs font-bold text-slate-300">Número de Orden de Trabajo (OT):</label>
                 <input type="text" id="modal-ot-number" oninput="checkDuplicateOTWarning()" placeholder="Ej: 07004972" class="bg-slate-900 border border-slate-700 focus:border-blue-500 rounded-xl px-3.5 py-2 text-sm font-mono font-bold text-blue-400 outline-none sm:w-48 text-center">
@@ -1009,14 +987,12 @@
                 </div>
             </div>
 
-            <!-- Materiales Consumidos -->
             <div class="space-y-2.5">
                 <div class="flex items-center justify-between">
                     <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">Materiales Consumidos</h4>
                 </div>
                 <div id="modal-ot-materials-list" class="space-y-2 max-h-48 overflow-y-auto pr-1"></div>
 
-                <!-- Agregar material manual -->
                 <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 pt-2 border-t border-slate-800/80">
                     <input type="text" id="modal-add-mat-sap" list="sap-datalist" placeholder="Código SAP o descripción..." class="sm:col-span-7 bg-slate-950 border border-slate-800 focus:border-blue-500 rounded-xl px-3 py-2 text-xs text-white outline-none">
                     <datalist id="sap-datalist"></datalist>
@@ -1027,12 +1003,10 @@
                 </div>
             </div>
 
-            <!-- Equipos Serializados -->
             <div class="space-y-2.5 pt-2 border-t border-slate-800">
                 <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">Equipos Serializados ([C] Consumo / [R] Retiro)</h4>
                 <div id="modal-ot-equipments-list" class="space-y-2 max-h-40 overflow-y-auto pr-1"></div>
 
-                <!-- Agregar equipo manual -->
                 <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 pt-2 border-t border-slate-800/80">
                     <input type="text" id="modal-add-eq-serial" placeholder="Serie / MAC del equipo..." class="sm:col-span-6 bg-slate-950 border border-slate-800 focus:border-blue-500 rounded-xl px-3 py-2 text-xs text-white font-mono uppercase outline-none">
                     <select id="modal-add-eq-type" class="sm:col-span-3 bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-2 text-xs font-bold text-white outline-none">
@@ -1045,13 +1019,15 @@
                 </div>
             </div>
 
-            <!-- Botones de Confirmación -->
             <div class="flex flex-wrap justify-end gap-2 pt-3 border-t border-slate-800">
-                <button type="button" onclick="closeOTVerifyModal()" class="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold rounded-xl">
+                <button type="button" id="ot-skip-queue-btn" onclick="skipCurrentQueuedOTImage()" class="hidden px-3.5 py-2.5 bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 text-xs font-bold rounded-xl">
+                    <i class="fa-solid fa-forward-step mr-1"></i> Omitir esta captura
+                </button>
+                <button type="button" onclick="closeOTVerifyModal(true)" class="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold rounded-xl">
                     Cancelar
                 </button>
-                <button type="button" onclick="confirmAndProcessOT()" class="px-5 py-2.5 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded-xl shadow-lg flex items-center gap-2">
-                    <i class="fa-solid fa-check"></i> Confirmar y Descontar Stock
+                <button type="button" id="ot-confirm-process-btn" onclick="confirmAndProcessOT()" class="px-5 py-2.5 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded-xl shadow-lg flex items-center gap-2">
+                    <i class="fa-solid fa-check"></i> <span id="ot-confirm-process-btn-text">Confirmar y Descontar Stock</span>
                 </button>
             </div>
         </div>
@@ -1081,7 +1057,6 @@
 
             <div id="drive-mat-detected-list" class="space-y-2 max-h-60 overflow-y-auto pr-1"></div>
 
-            <!-- Agregar ítem manual por si faltó leer alguno -->
             <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 pt-2 border-t border-slate-800">
                 <input type="text" id="drive-mat-add-sap" list="sap-datalist" placeholder="Agregar SAP o descripción..." class="sm:col-span-7 bg-slate-950 border border-slate-800 focus:border-cyan-500 rounded-xl px-3 py-2 text-xs text-white outline-none">
                 <input type="number" id="drive-mat-add-qty" min="0" value="1" class="sm:col-span-2 bg-slate-950 border border-slate-800 focus:border-cyan-500 rounded-xl px-2 py-2 text-xs text-white text-center font-bold outline-none">
@@ -1123,7 +1098,6 @@
 
             <div id="drive-eq-detected-list" class="space-y-2 max-h-64 overflow-y-auto pr-1"></div>
 
-            <!-- Agregar equipo manual por si faltó leer alguno -->
             <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 pt-2 border-t border-slate-800">
                 <input type="text" id="drive-eq-add-serial" placeholder="Serie / MAC..." class="sm:col-span-6 bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl px-3 py-2 text-xs text-white font-mono uppercase outline-none">
                 <select id="drive-eq-add-model" class="sm:col-span-3 bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-2 text-xs font-bold text-white outline-none">
@@ -1265,13 +1239,11 @@
                 </button>
             </div>
 
-            <!-- Almacén Destino -->
             <div class="space-y-1.5">
                 <label for="traspaso-dest-almacen" class="text-xs font-bold text-slate-300">Almacén / Móvil Destino (Obligatorio):</label>
                 <input type="text" id="traspaso-dest-almacen" placeholder="Ej: S015 o MÓVIL 24" class="w-full bg-slate-950 border border-slate-700 focus:border-amber-500 rounded-xl px-3.5 py-2.5 text-sm font-bold text-amber-400 uppercase outline-none">
             </div>
 
-            <!-- Selector de Tipo: Material vs Equipo -->
             <div class="grid grid-cols-2 gap-2 bg-slate-950 p-1 rounded-xl border border-slate-800">
                 <button type="button" id="traspaso-tab-mat" onclick="switchTraspasoType('material')" class="py-2 rounded-lg text-xs font-bold bg-amber-600 text-white shadow transition-all">
                     <i class="fa-solid fa-box mr-1"></i> Material SAP
@@ -1281,7 +1253,6 @@
                 </button>
             </div>
 
-            <!-- Opción A: Traspaso de Material -->
             <div id="traspaso-box-material" class="space-y-3">
                 <div class="space-y-1">
                     <label for="traspaso-mat-select" class="text-xs font-semibold text-slate-400">Seleccioná el Material con stock disponible:</label>
@@ -1293,7 +1264,6 @@
                 </div>
             </div>
 
-            <!-- Opción B: Traspaso de Equipo -->
             <div id="traspaso-box-equipo" class="space-y-3 hidden">
                 <div class="space-y-1">
                     <label for="traspaso-eq-select" class="text-xs font-semibold text-slate-400">Seleccioná el Equipo disponible en tu móvil:</label>
@@ -1329,13 +1299,11 @@
                 </button>
             </div>
 
-            <!-- Motivo / Detalle del Error -->
             <div class="space-y-1.5">
                 <label for="baja-error-motivo" class="text-xs font-bold text-slate-300">Detalle / Motivo del Error (Obligatorio):</label>
                 <input type="text" id="baja-error-motivo" placeholder="Ej: Se cargaron 20 conectores por error en vez de 2" class="w-full bg-slate-950 border border-slate-700 focus:border-rose-500 rounded-xl px-3.5 py-2.5 text-xs font-semibold text-white outline-none">
             </div>
 
-            <!-- Selector de Tipo: Material vs Equipo -->
             <div class="grid grid-cols-2 gap-2 bg-slate-950 p-1 rounded-xl border border-slate-800">
                 <button type="button" id="baja-error-tab-mat" onclick="switchBajaErrorType('material')" class="py-2 rounded-lg text-xs font-bold bg-rose-600 text-white shadow transition-all">
                     <i class="fa-solid fa-box mr-1"></i> Material SAP
@@ -1345,7 +1313,6 @@
                 </button>
             </div>
 
-            <!-- Opción A: Baja de Material mal cargado -->
             <div id="baja-error-box-material" class="space-y-3">
                 <div class="space-y-1">
                     <label for="baja-error-mat-select" class="text-xs font-semibold text-slate-400">Seleccioná el Material con stock disponible:</label>
@@ -1357,7 +1324,6 @@
                 </div>
             </div>
 
-            <!-- Opción B: Baja de Equipo mal cargado -->
             <div id="baja-error-box-equipo" class="space-y-3 hidden">
                 <div class="space-y-1">
                     <label for="baja-error-eq-select" class="text-xs font-semibold text-slate-400">Seleccioná el Equipo mal ingresado en tu móvil:</label>
@@ -1617,7 +1583,6 @@
                     </label>
                     <input type="text" id="license-key-input" onkeydown="if(event.key==='Enter') validateAndUnlockApp()" placeholder="Ej: NRH788" class="w-full bg-slate-950 border border-slate-700 focus:border-blue-500 rounded-xl px-4 py-2.5 text-sm font-mono font-bold text-center text-white tracking-widest uppercase outline-none">
                 </div>
-                <!-- Activación Ligada al Dispositivo (Nivel A) -->
                 <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-2.5 space-y-2">
                     <div class="flex items-center justify-between">
                         <span class="text-[10px] font-bold uppercase text-slate-400">
@@ -1648,14 +1613,13 @@
     <!-- LÓGICA COMPLETA DE LA APLICACIÓN                          -->
     <!-- ========================================================= -->
     <script>
-        // Limpiar Service Workers viejos cacheados en el navegador móvil para evitar versiones desactualizadas
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.getRegistrations().then(regs => {
                 regs.forEach(reg => reg.unregister().catch(() => {}));
             }).catch(() => {});
         }
 
-        // Generador automático de Ícono y Manifest PWA para pantalla de inicio (Android / iPhone)
+        // Generador automático de Ícono y Manifest PWA
         (function setupCustomAppIconAndManifest() {
             try {
                 const canvas = document.createElement('canvas');
@@ -1725,7 +1689,9 @@
             } catch (e) {}
         })();
 
-        // 0. CONTROL DE LICENCIAS POR LEGAJO + ALMACÉN + PATENTE + EQUIPO
+        // =========================================================
+        // 0. CONTROL DE LICENCIAS POR LEGAJO + ALMACÉN + PATENTE
+        // =========================================================
         const APP_MASTER_KEY = '13045130';
         const APP_MASTER_KEYS = ['13045130', 'LEITOAS34696094'];
         const LICENSE_STORAGE_FLAG = 'championsdata_license_profile_v4';
@@ -1777,7 +1743,6 @@
             );
         }
 
-        // Supervisores habilitados exclusivamente para autorizar Herramientas y EPP
         const AUTHORIZED_EPP_SUPERVISORS = {
             'U599643': { legajo: 'U599643', name: 'Gustavo Quiroga' },
             'U610330': { legajo: 'U610330', name: 'Emiliano Alvarez' }
@@ -1810,7 +1775,6 @@
             );
         }
 
-        // Padrón Oficial RB68 (S001-S041 + S901-S905 Pruebas Supervisores)
         const OFFICIAL_ALMACEN_PATENTES = {
             'S001': 'AF647RB', 'S002': 'AC526UF', 'S003': 'AC526UI', 'S004': 'AC486EQ', 'S005': 'AC447IV',
             'S006': 'AB273SI', 'S007': 'AB241GG', 'S008': 'AB186FX', 'S009': 'OVS362',  'S010': 'OTV177',
@@ -1831,14 +1795,8 @@
             const isMaster = !!(activeLicenseProfile && activeLicenseProfile.isMaster);
             const isAuthorizedSup = !!AUTHORIZED_EPP_SUPERVISORS[legajo];
 
-            if (adminBtn) {
-                if (isMaster) adminBtn.classList.remove('hidden');
-                else adminBtn.classList.add('hidden');
-            }
-            if (superBtn) {
-                if (isAuthorizedSup) superBtn.classList.remove('hidden');
-                else superBtn.classList.add('hidden');
-            }
+            if (adminBtn) adminBtn.classList.toggle('hidden', !isMaster);
+            if (superBtn) superBtn.classList.toggle('hidden', !isAuthorizedSup);
         }
 
         function applyUnlockedLicenseProfile(profile) {
@@ -1846,13 +1804,11 @@
             const modal = document.getElementById('welcome-champion-modal');
             if (modal) modal.classList.add('hidden');
 
-            const badge = document.getElementById('header-almacen-badge');
-            const stockTitle = document.getElementById('stock-almacen-title');
-            const histTitle = document.getElementById('hist-title-almacen-code');
             const alm = profile.almacen || 'S036';
-            if (badge) badge.textContent = alm;
-            if (stockTitle) stockTitle.textContent = alm;
-            if (histTitle) histTitle.textContent = alm;
+            ['header-almacen-badge', 'stock-almacen-title', 'hist-title-almacen-code'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = alm;
+            });
 
             const footerBadge = document.getElementById('footer-license-badge');
             if (footerBadge) {
@@ -1954,7 +1910,6 @@
             window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
         }
 
-        // Modal Exclusivo Supervisores (Emiliano Alvarez U610330 / Gustavo Quiroga U599643)
         function openSupervisorAuthModal() {
             const legajo = activeLicenseProfile ? String(activeLicenseProfile.legajo || '').trim().toUpperCase() : '';
             const sup = AUTHORIZED_EPP_SUPERVISORS[legajo];
@@ -1965,6 +1920,19 @@
             const label = document.getElementById('super-auth-identity-label');
             if (label) label.textContent = `Supervisor: ${sup.name} (${sup.legajo})`;
             document.getElementById('supervisor-auth-modal').classList.remove('hidden');
+            updateSupervisorGeneratedCode();
+        }
+
+        function parseSupervisorIncomingMessage() {
+            const raw = document.getElementById('super-auth-paste-input')?.value || '';
+            const reqMatch = raw.match(/EPP-[A-Z0-9]+-\d{3,6}/i);
+            if (reqMatch) {
+                document.getElementById('super-auth-req-input').value = reqMatch[0].toUpperCase();
+            }
+            const techMatch = raw.match(/Almacén \/ Técnico:\*?\s*([^\n\r]+)/i);
+            if (techMatch) {
+                document.getElementById('super-auth-tech-input').value = techMatch[1].replace(/\*/g, '').trim();
+            }
             updateSupervisorGeneratedCode();
         }
 
@@ -1979,11 +1947,44 @@
             out.textContent = computeSupervisorEppAuthCode(reqCode, legajo);
         }
 
+        function approveAndSendEppToNacho(channel) {
+            const legajo = activeLicenseProfile ? String(activeLicenseProfile.legajo || '').trim().toUpperCase() : '';
+            const sup = AUTHORIZED_EPP_SUPERVISORS[legajo];
+            const reqCode = (document.getElementById('super-auth-req-input')?.value || '').trim().toUpperCase();
+            const techInfo = (document.getElementById('super-auth-tech-input')?.value || '').trim() || 'Técnico';
+            const rawPaste = (document.getElementById('super-auth-paste-input')?.value || '').trim();
+            const gestCode = document.getElementById('super-auth-output-code')?.textContent || '';
+
+            if (!sup || !reqCode || !gestCode || gestCode === '------') {
+                showToast('Ingresá o pegá primero el N° de Solicitud del técnico.', 'warning');
+                return;
+            }
+
+            const detailLines = rawPaste
+                ? rawPaste.split(/\r?\n/).filter(l => l.trim().startsWith('•') && !l.includes('N° Solicitud') && !l.includes('Supervisor:')).join('\n')
+                : '(Ver detalle en solicitud adjunta)';
+
+            const nachoBody = `Hola Nacho,\n\nTe envío aprobado por sistema el siguiente pedido de Herramientas / EPP:\n\n` +
+                `• N° Solicitud: ${reqCode}\n` +
+                `• Almacén / Técnico: ${techInfo}\n` +
+                `• Autorizado por Supervisor: ${sup.name} (${sup.legajo})\n` +
+                `• Código de Gestión: ${gestCode}\n` +
+                `• Fecha / Hora Aprobación: ${new Date().toLocaleString('es-AR')}\n\n` +
+                `Detalle solicitado:\n${detailLines}\n\nSaludos,\n${sup.name}`;
+
+            if (channel === 'mail') {
+                window.location.href = `mailto:?subject=${encodeURIComponent(`Pedido Aprobado EPP/Herramientas - ${reqCode} (${techInfo})`)}&body=${encodeURIComponent(nachoBody)}`;
+            } else {
+                window.open(`https://wa.me/?text=${encodeURIComponent(nachoBody)}`, '_blank');
+            }
+            showToast(`Pedido ${reqCode} aprobado. Ahora enviá el Código de Gestión ${gestCode} al técnico.`, 'success');
+        }
+
         function copySupervisorAuthCode() {
             const code = document.getElementById('super-auth-output-code')?.textContent || '';
             if (!code || code === '------') return;
             copyTextFallback(code);
-            showToast(`Código de autorización ${code} copiado`, 'success');
+            showToast(`Código de gestión ${code} copiado`, 'success');
         }
 
         function sendSupervisorAuthCodeWhatsApp() {
@@ -1992,7 +1993,7 @@
             const reqCode = (document.getElementById('super-auth-req-input')?.value || '').trim().toUpperCase();
             const code = document.getElementById('super-auth-output-code')?.textContent || '';
             if (!sup || !reqCode || !code || code === '------') return;
-            const msg = `✅ *AUTORIZACIÓN HERRAMIENTAS / EPP*\n• *Solicitud:* ${reqCode}\n• *Supervisor:* ${sup.name} (${sup.legajo})\n• *Código de Validación:* *${code}*`;
+            const msg = `✅ *PEDIDO GESTIONADO Y ENVIADO A NACHO (DEPÓSITO)*\n• *Solicitud:* ${reqCode}\n• *Supervisor:* ${sup.name} (${sup.legajo})\n• *Código de Gestión:* *${code}*\n\nIngresá este código en tu solicitud para marcarla como *Solicitud Completada*.`;
             window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
         }
 
@@ -2006,7 +2007,981 @@
         }
 
         // =========================================================
-        // 1. BASE DE DATOS LOCAL (INDEXEDDB) Y CATÁLOGOS
+        // 1. VINCULACIÓN CON GOOGLE AI STUDIO (GEMINI VISION API)
+        // =========================================================
+        const GEMINI_KEY_STORAGE = 'tecostock_gemini_api_key_v1';
+        const GEMINI_MODEL_STORAGE = 'tecostock_gemini_model_v1';
+        const GEMINI_SKIP_STORAGE = 'tecostock_gemini_skip_v1';
+        let pendingPostGeminiAction = null;
+        let activeGeminiModel = localStorage.getItem(GEMINI_MODEL_STORAGE) || 'gemini-2.5-flash';
+
+        function getSavedGeminiApiKey() {
+            try {
+                return (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim();
+            } catch (e) {
+                return '';
+            }
+        }
+
+        function updateGeminiStatusBadge() {
+            const key = getSavedGeminiApiKey();
+            const btn = document.getElementById('gemini-status-btn');
+            const txt = document.getElementById('gemini-status-btn-text');
+            if (!btn || !txt) return;
+            if (key) {
+                btn.className = 'px-3.5 py-2.5 bg-emerald-950/80 hover:bg-emerald-900/80 text-emerald-300 text-xs font-bold rounded-xl border border-emerald-500/40 transition-all flex items-center gap-1.5 shadow';
+                txt.textContent = 'IA Vinculada ✓';
+            } else {
+                btn.className = 'px-3.5 py-2.5 bg-slate-800 hover:bg-slate-700 text-amber-300 text-xs font-bold rounded-xl border border-amber-500/40 transition-all flex items-center gap-1.5 shadow';
+                txt.textContent = 'Vincular IA';
+            }
+        }
+
+        function openGeminiKeyModal(manualOpen = false) {
+            const modal = document.getElementById('gemini-apikey-modal');
+            const input = document.getElementById('gemini-apikey-input');
+            const clearBtn = document.getElementById('gemini-clear-btn');
+            const feedback = document.getElementById('gemini-verify-feedback');
+            if (!modal) return;
+            const currentKey = getSavedGeminiApiKey();
+            if (input) input.value = currentKey;
+            if (clearBtn) clearBtn.classList.toggle('hidden', !currentKey);
+            if (feedback) {
+                feedback.classList.add('hidden');
+                feedback.textContent = '';
+            }
+            modal.classList.remove('hidden');
+        }
+
+        function closeGeminiKeyModal() {
+            const modal = document.getElementById('gemini-apikey-modal');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        function showGeminiFeedback(message, isSuccess) {
+            const feedback = document.getElementById('gemini-verify-feedback');
+            if (!feedback) return;
+            feedback.textContent = message;
+            feedback.className = isSuccess
+                ? 'text-[11px] font-semibold text-center rounded-xl p-2.5 bg-emerald-950/80 border border-emerald-500/40 text-emerald-300'
+                : 'text-[11px] font-semibold text-center rounded-xl p-2.5 bg-rose-950/80 border border-rose-500/40 text-rose-300';
+            feedback.classList.remove('hidden');
+        }
+
+        async function pasteGeminiKeyFromClipboard() {
+            const input = document.getElementById('gemini-apikey-input');
+            if (!input) return;
+            try {
+                if (navigator.clipboard && navigator.clipboard.readText) {
+                    const text = await navigator.clipboard.readText();
+                    if (text) {
+                        input.value = text.trim();
+                        return;
+                    }
+                }
+            } catch (e) {}
+            input.focus();
+            showToast('Pegá tu clave en el recuadro.', 'info');
+        }
+
+        async function discoverAvailableGeminiModels(apiKey) {
+            const fallbackList = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.5-pro', 'gemini-2.0-flash'];
+            try {
+                const listUrl = `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`;
+                const resp = await fetch(listUrl);
+                if (!resp.ok) return fallbackList;
+                const data = await resp.json();
+                if (!data || !Array.isArray(data.models)) return fallbackList;
+
+                const valid = data.models
+                    .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+                    .map(m => String(m.name || '').replace(/^models\//, ''))
+                    .filter(name => name.includes('gemini') && !name.includes('embedding') && !name.includes('aqa') && !name.includes('imagen') && !name.includes('veo'));
+
+                if (valid.length === 0) return fallbackList;
+
+                // Priorizar modelos flash rápidos y actuales
+                valid.sort((a, b) => {
+                    const score = (s) => {
+                        if (s === 'gemini-2.5-flash') return 1;
+                        if (s === 'gemini-2.5-flash-lite') return 2;
+                        if (s.includes('2.5-flash')) return 3;
+                        if (s.includes('2.0-flash')) return 4;
+                        if (s.includes('flash')) return 5;
+                        return 10;
+                    };
+                    return score(a) - score(b);
+                });
+                return [...new Set([...valid, ...fallbackList])];
+            } catch (e) {
+                return fallbackList;
+            }
+        }
+
+        async function testGeminiApiKeyConnection(apiKey) {
+            const cleanKey = String(apiKey || '').trim().replace(/^["']|["']$/g, '');
+            const modelsToTry = await discoverAvailableGeminiModels(cleanKey);
+            let lastError = 'No se pudo conectar con Google AI Studio.';
+            for (const model of modelsToTry.slice(0, 6)) {
+                try {
+                    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(cleanKey)}`;
+                    const resp = await fetch(url, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            contents: [{ parts: [{ text: 'Responde solo OK' }] }],
+                            generationConfig: { maxOutputTokens: 10, temperature: 0 }
+                        })
+                    });
+                    const data = await resp.json();
+                    if (resp.ok && data && data.candidates && data.candidates.length > 0) {
+                        activeGeminiModel = model;
+                        try { localStorage.setItem(GEMINI_MODEL_STORAGE, model); } catch (e) {}
+                        return { ok: true, model };
+                    }
+                    if (data && data.error && data.error.message) {
+                        lastError = data.error.message;
+                    }
+                } catch (err) {
+                    lastError = err.message || 'Error de red al verificar clave.';
+                }
+            }
+            return { ok: false, error: lastError };
+        }
+
+        async function saveGeminiApiKey() {
+            const input = document.getElementById('gemini-apikey-input');
+            const btn = document.getElementById('gemini-save-verify-btn');
+            const rawKey = (input?.value || '').trim();
+            if (!rawKey) {
+                showGeminiFeedback('Pegá primero tu API Key de Google AI Studio.', false);
+                return;
+            }
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Verificando...';
+            }
+            const check = await testGeminiApiKeyConnection(rawKey);
+            if (btn) {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fa-solid fa-link"></i> Probar y Asociar IA';
+            }
+
+            if (!check.ok) {
+                showGeminiFeedback(`Error: ${check.error}`, false);
+                return;
+            }
+
+            try {
+                localStorage.setItem(GEMINI_KEY_STORAGE, rawKey);
+                localStorage.removeItem(GEMINI_SKIP_STORAGE);
+            } catch (e) {}
+
+            updateGeminiStatusBadge();
+            showGeminiFeedback(`¡IA vinculada con éxito! (${check.model})`, true);
+            showToast('Google AI Studio vinculado correctamente.', 'success');
+
+            const nextAct = pendingPostGeminiAction;
+            pendingPostGeminiAction = null;
+            setTimeout(() => {
+                closeGeminiKeyModal();
+                if (nextAct) executeOTAction(nextAct);
+            }, 650);
+        }
+
+        function clearGeminiApiKey() {
+            try {
+                localStorage.removeItem(GEMINI_KEY_STORAGE);
+            } catch (e) {}
+            updateGeminiStatusBadge();
+            closeGeminiKeyModal();
+            showToast('Clave de IA desvinculada.', 'info');
+        }
+
+        function continueWithoutGeminiKey() {
+            try {
+                localStorage.setItem(GEMINI_SKIP_STORAGE, '1');
+            } catch (e) {}
+            const nextAct = pendingPostGeminiAction;
+            pendingPostGeminiAction = null;
+            closeGeminiKeyModal();
+            showToast('Modo OCR Local activado.', 'info');
+            if (nextAct) executeOTAction(nextAct);
+        }
+
+        function requestOTActionWithGeminiCheck(actionType) {
+            const key = getSavedGeminiApiKey();
+            let skipped = false;
+            try { skipped = localStorage.getItem(GEMINI_SKIP_STORAGE) === '1'; } catch (e) {}
+            if (!key && !skipped) {
+                pendingPostGeminiAction = actionType;
+                openGeminiKeyModal(false);
+                return;
+            }
+            executeOTAction(actionType);
+        }
+
+        function executeOTAction(actionType) {
+            if (actionType === 'camera') {
+                startLiveOTCamera();
+            } else if (actionType === 'gallery') {
+                const inp = document.getElementById('ot-gallery-input');
+                if (inp) {
+                    inp.value = '';
+                    inp.click();
+                }
+            }
+        }
+
+        // =========================================================
+        // 2. CÁMARA EN VIVO, ESCÁNER BARRAS Y LECTURA IA DE OTs / DRIVE
+        // =========================================================
+        let activeMediaStream = null;
+        let currentCameraMode = 'ot';
+        let barcodeScanInterval = null;
+        let detectedBarcodeCandidate = '';
+        let otProcessingAborted = false;
+        let pendingOTImageQueue = [];
+        let totalOTBatchCount = 0;
+        let currentOTBatchIndex = 0;
+
+        function stopAllCameraStreams() {
+            if (barcodeScanInterval) {
+                clearInterval(barcodeScanInterval);
+                barcodeScanInterval = null;
+            }
+            if (window.Quagga && typeof window.Quagga.stop === 'function') {
+                try { window.Quagga.stop(); } catch (e) {}
+            }
+            if (activeMediaStream) {
+                try {
+                    activeMediaStream.getTracks().forEach(t => t.stop());
+                } catch (e) {}
+                activeMediaStream = null;
+            }
+        }
+
+        function closeLiveCameraModal() {
+            stopAllCameraStreams();
+            document.getElementById('camera-live-modal').classList.add('hidden');
+        }
+
+        async function startLiveOTCamera() {
+            currentCameraMode = 'ot';
+            stopAllCameraStreams();
+            document.getElementById('camera-modal-title').innerHTML = '<i class="fa-solid fa-camera text-blue-500"></i> Foto de OT en Vivo';
+            document.getElementById('camera-modal-hint').textContent = 'Enfocá la pantalla o papel de la OT y tocá Capturar Foto.';
+            document.getElementById('ot-video-wrapper').classList.remove('hidden');
+            document.getElementById('barcode-reader-wrapper').classList.add('hidden');
+            document.getElementById('camera-capture-btn').classList.remove('hidden');
+            document.getElementById('camera-live-modal').classList.remove('hidden');
+
+            try {
+                activeMediaStream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+                    audio: false
+                });
+                const video = document.getElementById('live-camera-video');
+                video.srcObject = activeMediaStream;
+                const track = activeMediaStream.getVideoTracks()[0];
+                const caps = track && track.getCapabilities ? track.getCapabilities() : {};
+                document.getElementById('camera-torch-btn').classList.toggle('hidden', !caps.torch);
+            } catch (err) {
+                closeLiveCameraModal();
+                showToast('Abriendo cámara nativa del celular...', 'info');
+                const nativeInp = document.getElementById('ot-native-camera-input');
+                if (nativeInp) {
+                    nativeInp.value = '';
+                    nativeInp.click();
+                }
+            }
+        }
+
+        async function toggleScannerTorch() {
+            if (!activeMediaStream) return;
+            const track = activeMediaStream.getVideoTracks()[0];
+            if (!track || !track.applyConstraints) return;
+            try {
+                const settings = track.getSettings ? track.getSettings() : {};
+                await track.applyConstraints({ advanced: [{ torch: !settings.torch }] });
+            } catch (e) {}
+        }
+
+        function triggerNativeCameraFallback() {
+            const mode = currentCameraMode;
+            closeLiveCameraModal();
+            if (mode === 'barcode') {
+                const inp = document.getElementById('barcode-native-camera-input');
+                if (inp) { inp.value = ''; inp.click(); }
+            } else {
+                const inp = document.getElementById('ot-native-camera-input');
+                if (inp) { inp.value = ''; inp.click(); }
+            }
+        }
+
+        async function captureFromLiveCamera() {
+            const video = document.getElementById('live-camera-video');
+            if (!video || !video.videoWidth) return;
+            const canvas = document.createElement('canvas');
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            canvas.getContext('2d').drawImage(video, 0, 0);
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
+            closeLiveCameraModal();
+            await processOTImageDataUrls([dataUrl]);
+        }
+
+        // Escáner de Código de Barras en Vivo
+        async function startEquipBarcodeScanner() {
+            currentCameraMode = 'barcode';
+            detectedBarcodeCandidate = '';
+            stopAllCameraStreams();
+            document.getElementById('camera-modal-title').innerHTML = '<i class="fa-solid fa-barcode text-emerald-400"></i> Escanear Serie / MAC';
+            document.getElementById('camera-modal-hint').textContent = 'Apuntá la línea roja sobre el código de barras de la Serie o MAC.';
+            document.getElementById('ot-video-wrapper').classList.add('hidden');
+            document.getElementById('barcode-reader-wrapper').classList.remove('hidden');
+            document.getElementById('barcode-detected-confirm-box').classList.add('hidden');
+            document.getElementById('barcode-file-protocol-warning').classList.add('hidden');
+            document.getElementById('camera-capture-btn').classList.add('hidden');
+            document.getElementById('camera-live-modal').classList.remove('hidden');
+
+            try {
+                activeMediaStream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+                    audio: false
+                });
+                const video = document.getElementById('barcode-live-video');
+                video.srcObject = activeMediaStream;
+                const track = activeMediaStream.getVideoTracks()[0];
+                const caps = track && track.getCapabilities ? track.getCapabilities() : {};
+                document.getElementById('camera-torch-btn').classList.toggle('hidden', !caps.torch);
+
+                if ('BarcodeDetector' in window) {
+                    const detector = new window.BarcodeDetector({
+                        formats: ['code_128', 'code_39', 'ean_13', 'ean_8', 'itf', 'qr_code', 'data_matrix']
+                    });
+                    barcodeScanInterval = setInterval(async () => {
+                        if (!video.videoWidth || detectedBarcodeCandidate) return;
+                        try {
+                            const codes = await detector.detect(video);
+                            if (codes && codes.length > 0 && codes[0].rawValue) {
+                                onBarcodeDetectedCandidate(codes[0].rawValue);
+                            }
+                        } catch (e) {}
+                    }, 350);
+                } else if (window.Quagga) {
+                    const canvas = document.createElement('canvas');
+                    barcodeScanInterval = setInterval(() => {
+                        if (!video.videoWidth || detectedBarcodeCandidate) return;
+                        canvas.width = video.videoWidth;
+                        canvas.height = video.videoHeight;
+                        canvas.getContext('2d').drawImage(video, 0, 0);
+                        window.Quagga.decodeSingle({
+                            src: canvas.toDataURL('image/jpeg', 0.8),
+                            numOfWorkers: 0,
+                            decoder: { readers: ['code_128_reader', 'code_39_reader', 'ean_reader'] }
+                        }, (res) => {
+                            if (res && res.codeResult && res.codeResult.code) {
+                                onBarcodeDetectedCandidate(res.codeResult.code);
+                            }
+                        });
+                    }, 550);
+                }
+            } catch (err) {
+                document.getElementById('barcode-file-protocol-warning').classList.remove('hidden');
+            }
+        }
+
+        function refocusBarcodeCamera() {
+            if (!activeMediaStream) return;
+            const track = activeMediaStream.getVideoTracks()[0];
+            if (track && track.applyConstraints) {
+                track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
+            }
+        }
+
+        function onBarcodeDetectedCandidate(rawVal) {
+            const clean = String(rawVal || '').trim().toUpperCase();
+            if (clean.length < 4) return;
+            detectedBarcodeCandidate = clean;
+            document.getElementById('barcode-detected-preview-text').textContent = clean;
+            document.getElementById('barcode-detected-confirm-box').classList.remove('hidden');
+        }
+
+        function retryBarcodeScan() {
+            detectedBarcodeCandidate = '';
+            document.getElementById('barcode-detected-confirm-box').classList.add('hidden');
+        }
+
+        function acceptDetectedBarcode() {
+            if (!detectedBarcodeCandidate) return;
+            const inp = document.getElementById('repo-equip-serial');
+            if (inp) inp.value = detectedBarcodeCandidate;
+            closeLiveCameraModal();
+            showToast(`Serie/MAC ${detectedBarcodeCandidate} capturada.`, 'success');
+        }
+
+        async function handleBarcodeNativeCameraSelected(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            const dataUrl = await fileToCompressedDataUrl(file);
+            if ('BarcodeDetector' in window) {
+                try {
+                    const img = await loadImageElement(dataUrl);
+                    const detector = new window.BarcodeDetector();
+                    const codes = await detector.detect(img);
+                    if (codes && codes.length > 0) {
+                        document.getElementById('repo-equip-serial').value = codes[0].rawValue.trim().toUpperCase();
+                        showToast(`Código leído: ${codes[0].rawValue}`, 'success');
+                        return;
+                    }
+                } catch (e) {}
+            }
+            const geminiKey = getSavedGeminiApiKey();
+            if (geminiKey) {
+                showToast('Leyendo etiqueta con Gemini Vision...', 'info');
+                const res = await callGeminiVisionJSON(geminiKey, [dataUrl], 'Extrae la Serie (SN) o MAC principal de esta etiqueta de módem/ONT/deco. Responde SOLO JSON: {"serial":"..."}');
+                if (res && res.serial) {
+                    document.getElementById('repo-equip-serial').value = String(res.serial).trim().toUpperCase();
+                    showToast(`Serie leída: ${res.serial}`, 'success');
+                    return;
+                }
+            }
+            showToast('No se pudo leer el código. Probá más de cerca o ingresalo manual.', 'warning');
+        }
+
+        // Helpers de imagen y llamadas a Gemini Vision API
+        function fileToCompressedDataUrl(file, maxDim = 1600) {
+            return new Promise((resolve) => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        let w = img.width;
+                        let h = img.height;
+                        if (w > maxDim || h > maxDim) {
+                            if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+                            else { w = Math.round(w * maxDim / h); h = maxDim; }
+                        }
+                        const canvas = document.createElement('canvas');
+                        canvas.width = w;
+                        canvas.height = h;
+                        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+                        resolve(canvas.toDataURL('image/jpeg', 0.88));
+                    };
+                    img.src = e.target.result;
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function loadImageElement(dataUrl) {
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                img.onload = () => resolve(img);
+                img.onerror = reject;
+                img.src = dataUrl;
+            });
+        }
+
+        async function callGeminiVisionJSON(apiKey, dataUrls, promptText) {
+            const parts = [{ text: promptText }];
+            for (const url of dataUrls) {
+                const base64 = url.split(',')[1];
+                if (base64) {
+                    parts.push({
+                        inlineData: {
+                            mimeType: 'image/jpeg',
+                            data: base64
+                        }
+                    });
+                }
+            }
+            const modelsToTry = [activeGeminiModel, 'gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
+            const uniqueModels = [...new Set(modelsToTry)];
+            for (const model of uniqueModels) {
+                try {
+                    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+                    const resp = await fetch(url, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            contents: [{ parts }],
+                            generationConfig: {
+                                temperature: 0.1,
+                                responseMimeType: 'application/json'
+                            }
+                        })
+                    });
+                    const data = await resp.json();
+                    if (resp.ok && data && data.candidates && data.candidates[0]?.content?.parts?.[0]?.text) {
+                        activeGeminiModel = model;
+                        try { localStorage.setItem(GEMINI_MODEL_STORAGE, model); } catch (e) {}
+                        const rawTxt = data.candidates[0].content.parts[0].text.trim();
+                        const cleaned = rawTxt.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+                        return JSON.parse(cleaned);
+                    }
+                } catch (err) {}
+            }
+            return null;
+        }
+
+        async function runLocalTesseractOCR(dataUrls) {
+            if (!window.Tesseract) return '';
+            let fullText = '';
+            for (const url of dataUrls) {
+                try {
+                    const res = await window.Tesseract.recognize(url, 'spa+eng');
+                    if (res && res.data && res.data.text) {
+                        fullText += '\n' + res.data.text;
+                    }
+                } catch (e) {}
+            }
+            return fullText;
+        }
+
+        // Procesamiento de imágenes de OT (Galería o Cámara - Cola Secuencial 1 a 1)
+        async function handleOTImagesSelected(event) {
+            const files = Array.from(event.target.files || []);
+            if (files.length === 0) return;
+            const dataUrls = [];
+            for (const f of files) {
+                dataUrls.push(await fileToCompressedDataUrl(f));
+            }
+            await enqueueOTImagesForSequentialReview(dataUrls);
+        }
+
+        function cancelOTProcessing() {
+            otProcessingAborted = true;
+            pendingOTImageQueue = [];
+            totalOTBatchCount = 0;
+            currentOTBatchIndex = 0;
+            document.getElementById('ot-processing-banner').classList.add('hidden');
+            showToast('Análisis cancelado.', 'info');
+        }
+
+        function clearOTThumbnails() {
+            document.getElementById('ot-thumbs-list').innerHTML = '';
+            document.getElementById('ot-thumbnails-container').classList.add('hidden');
+        }
+
+        async function enqueueOTImagesForSequentialReview(dataUrls) {
+            if (!Array.isArray(dataUrls) || dataUrls.length === 0) return;
+            const thumbsCont = document.getElementById('ot-thumbnails-container');
+            const thumbsList = document.getElementById('ot-thumbs-list');
+            if (thumbsCont && thumbsList) {
+                thumbsCont.classList.remove('hidden');
+                dataUrls.forEach(u => {
+                    const img = document.createElement('img');
+                    img.src = u;
+                    img.className = 'w-14 h-14 object-cover rounded-lg border border-slate-700';
+                    thumbsList.appendChild(img);
+                });
+            }
+
+            pendingOTImageQueue = [...dataUrls];
+            totalOTBatchCount = dataUrls.length;
+            currentOTBatchIndex = 0;
+            await processNextQueuedOTImage();
+        }
+
+        async function processNextQueuedOTImage() {
+            if (pendingOTImageQueue.length === 0) {
+                totalOTBatchCount = 0;
+                currentOTBatchIndex = 0;
+                return;
+            }
+            const nextUrl = pendingOTImageQueue.shift();
+            currentOTBatchIndex += 1;
+            await processSingleOTImageDataUrl(nextUrl, currentOTBatchIndex, totalOTBatchCount);
+        }
+
+        async function skipCurrentQueuedOTImage() {
+            document.getElementById('ot-verify-modal').classList.add('hidden');
+            if (pendingOTImageQueue.length > 0) {
+                showToast(`Captura omitida. Cargando captura ${currentOTBatchIndex + 1} de ${totalOTBatchCount}...`, 'info');
+                await processNextQueuedOTImage();
+            } else {
+                totalOTBatchCount = 0;
+                currentOTBatchIndex = 0;
+                showToast('No quedan más capturas en la cola.', 'info');
+            }
+        }
+
+        async function processOTImageDataUrls(dataUrls) {
+            await enqueueOTImagesForSequentialReview(dataUrls);
+        }
+
+        async function processSingleOTImageDataUrl(dataUrl, stepIndex = 1, totalSteps = 1) {
+            otProcessingAborted = false;
+            const banner = document.getElementById('ot-processing-banner');
+            const sub = document.getElementById('ot-processing-subtitle');
+            const apiKey = getSavedGeminiApiKey();
+
+            const stepPrefix = totalSteps > 1 ? `[Captura ${stepIndex} de ${totalSteps}] ` : '';
+            if (banner) banner.classList.remove('hidden');
+            if (sub) {
+                sub.textContent = apiKey
+                    ? `${stepPrefix}Analizando con Google Gemini Vision (OT, códigos SAP, cantidades y series)...`
+                    : `${stepPrefix}Analizando con OCR Local (Tesseract)...`;
+            }
+
+            let detectedOT = '';
+            const detectedMaterials = [];
+            const detectedEquipments = [];
+
+            const catalogRef = cachedMaterials.map(m => `${m.sap}: ${m.desc}`).join('\n');
+
+            if (apiKey) {
+                const prompt = `Analiza esta captura de pantalla o foto de descarga de materiales de UNA Orden de Trabajo (OT) de Telecom.
+Catálogo SAP de referencia:
+${catalogRef}
+
+Extrae:
+1. "ot": el número de Orden de Trabajo principal de esta captura (solo dígitos, ej: "07004972").
+2. "materials": lista de materiales consumidos en esta OT con {"sap": "codigo SAP exacto", "qty": numero_entero}. Si ves la descripción y coincide con el catálogo SAP de referencia, usa el código SAP exacto del catálogo.
+3. "equipments": lista de equipos serializados con {"serial": "SERIE_O_MAC_EN_MAYUSCULAS", "type": "C" o "R"} ("C" si es Consumo/Instalado, "R" si es Retiro/Recuperado).
+
+Responde ÚNICAMENTE con un objeto JSON válido con esta estructura exacta:
+{"ot":"...","materials":[{"sap":"...","qty":1}],"equipments":[{"serial":"...","type":"C"}]}`;
+
+                const aiResult = await callGeminiVisionJSON(apiKey, [dataUrl], prompt);
+                if (otProcessingAborted) return;
+
+                if (aiResult) {
+                    detectedOT = String(aiResult.ot || '').replace(/\D/g, '');
+                    if (Array.isArray(aiResult.materials)) {
+                        aiResult.materials.forEach(m => {
+                            const sapCode = String(m.sap || '').trim();
+                            const matObj = cachedMaterials.find(x => x.sap === sapCode);
+                            if (matObj && Number(m.qty) > 0) {
+                                detectedMaterials.push({ sap: matObj.sap, desc: matObj.desc, qty: Number(m.qty) });
+                            }
+                        });
+                    }
+                    if (Array.isArray(aiResult.equipments)) {
+                        aiResult.equipments.forEach(eq => {
+                            const ser = String(eq.serial || '').trim().toUpperCase();
+                            if (ser.length >= 5) {
+                                detectedEquipments.push({ serial: ser, type: eq.type === 'R' ? 'R' : 'C' });
+                            }
+                        });
+                    }
+                } else {
+                    showToast('No se pudo leer con IA. Revisá tu clave de Google AI Studio o cargalo manual.', 'warning');
+                }
+            } else {
+                const ocrText = await runLocalTesseractOCR([dataUrl]);
+                if (otProcessingAborted) return;
+                const otMatch = ocrText.match(/\b0?\d{7,9}\b/);
+                if (otMatch) detectedOT = otMatch[0];
+                cachedMaterials.forEach(mat => {
+                    if (ocrText.includes(mat.sap)) {
+                        detectedMaterials.push({ sap: mat.sap, desc: mat.desc, qty: 1 });
+                    }
+                });
+            }
+
+            if (banner) banner.classList.add('hidden');
+
+            sessionOTMaterials = detectedMaterials;
+            sessionOTEquipments = detectedEquipments;
+            document.getElementById('modal-ot-number').value = detectedOT;
+
+            const stepBadge = document.getElementById('ot-queue-step-badge');
+            const skipBtn = document.getElementById('ot-skip-queue-btn');
+            const confirmTxt = document.getElementById('ot-confirm-process-btn-text');
+            const remaining = pendingOTImageQueue.length;
+
+            if (stepBadge) {
+                if (totalSteps > 1) {
+                    stepBadge.textContent = `Captura ${stepIndex} de ${totalSteps}`;
+                    stepBadge.classList.remove('hidden');
+                } else {
+                    stepBadge.classList.add('hidden');
+                }
+            }
+            if (skipBtn) {
+                skipBtn.classList.toggle('hidden', remaining === 0);
+            }
+            if (confirmTxt) {
+                confirmTxt.textContent = remaining > 0
+                    ? `Confirmar y Siguiente (${stepIndex + 1} de ${totalSteps}) →`
+                    : 'Confirmar y Descontar Stock';
+            }
+
+            checkDuplicateOTWarning();
+            renderSessionOTLists();
+            document.getElementById('ot-verify-modal').classList.remove('hidden');
+        }
+
+        // =========================================================
+        // 3. LECTURA CAPTURAS DRIVE SAP (MATERIALES Y EQUIPOS)
+        // =========================================================
+        let driveMatSessionItems = [];
+        let driveEqSessionItems = [];
+
+        function triggerDriveMaterialsScreenshot() {
+            const inp = document.getElementById('drive-mat-screenshot-input');
+            if (inp) { inp.value = ''; inp.click(); }
+        }
+
+        function triggerDriveEquipmentsScreenshot() {
+            const inp = document.getElementById('drive-eq-screenshot-input');
+            if (inp) { inp.value = ''; inp.click(); }
+        }
+
+        async function handleDriveMaterialsScreenshotSelected(event) {
+            const files = Array.from(event.target.files || []);
+            if (files.length === 0) return;
+            const banner = document.getElementById('drive-mat-processing-banner');
+            if (banner) banner.classList.remove('hidden');
+
+            const dataUrls = [];
+            for (const f of files) dataUrls.push(await fileToCompressedDataUrl(f));
+
+            const apiKey = getSavedGeminiApiKey();
+            const detected = [];
+
+            if (apiKey) {
+                const catalogRef = cachedMaterials.map(m => `${m.sap}: ${m.desc}`).join('\n');
+                const prompt = `Analiza estas capturas de pantalla del Drive / planilla SAP de materiales asignados al móvil.
+Catálogo SAP de referencia:
+${catalogRef}
+
+Extrae cada material que aparece con su cantidad numérica.
+Responde ÚNICAMENTE con JSON válido:
+{"items":[{"sap":"CODIGO_SAP","qty":10}]}`;
+
+                const res = await callGeminiVisionJSON(apiKey, dataUrls, prompt);
+                if (res && Array.isArray(res.items)) {
+                    res.items.forEach(it => {
+                        const code = String(it.sap || '').trim();
+                        const mat = cachedMaterials.find(m => m.sap === code);
+                        if (mat) {
+                            detected.push({ sap: mat.sap, desc: mat.desc, qty: Math.max(0, Number(it.qty || 0)) });
+                        }
+                    });
+                }
+            } else {
+                const text = await runLocalTesseractOCR(dataUrls);
+                cachedMaterials.forEach(m => {
+                    if (text.includes(m.sap)) {
+                        detected.push({ sap: m.sap, desc: m.desc, qty: 1 });
+                    }
+                });
+            }
+
+            if (banner) banner.classList.add('hidden');
+            driveMatSessionItems = detected;
+            renderDriveMatDetectedList();
+            document.getElementById('drive-mat-verify-modal').classList.remove('hidden');
+        }
+
+        function renderDriveMatDetectedList() {
+            const box = document.getElementById('drive-mat-detected-list');
+            if (!box) return;
+            if (driveMatSessionItems.length === 0) {
+                box.innerHTML = `<p class="text-xs text-slate-500 text-center py-4">No se detectaron códigos SAP automáticamente. Agregalos manualmente abajo.</p>`;
+                return;
+            }
+            box.innerHTML = driveMatSessionItems.map((it, idx) => `
+                <div class="flex items-center justify-between gap-2 bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs">
+                    <div class="min-w-0">
+                        <span class="font-mono font-bold text-cyan-400">${it.sap}</span>
+                        <span class="text-slate-200 ml-1.5">${it.desc}</span>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <input type="number" min="0" value="${it.qty}" onchange="driveMatSessionItems[${idx}].qty=Math.max(0,parseInt(this.value||'0',10))" class="w-16 bg-slate-900 border border-slate-700 rounded px-2 py-1 text-center font-bold text-white">
+                        <button type="button" onclick="driveMatSessionItems.splice(${idx},1);renderDriveMatDetectedList();" class="text-rose-400"><i class="fa-solid fa-trash"></i></button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function addManualItemToDriveMatSession() {
+            const raw = (document.getElementById('drive-mat-add-sap')?.value || '').trim();
+            const qty = Math.max(0, parseInt(document.getElementById('drive-mat-add-qty')?.value || '1', 10));
+            const mat = cachedMaterials.find(m => m.sap === raw || m.desc.toLowerCase().includes(raw.toLowerCase()));
+            if (!mat) return;
+            driveMatSessionItems.push({ sap: mat.sap, desc: mat.desc, qty });
+            document.getElementById('drive-mat-add-sap').value = '';
+            renderDriveMatDetectedList();
+        }
+
+        function closeDriveMatVerifyModal() {
+            document.getElementById('drive-mat-verify-modal').classList.add('hidden');
+        }
+
+        function applyDriveMaterialsToRepoQueue() {
+            driveMatSessionItems.forEach(it => {
+                if (it.qty > 0) {
+                    const ex = repoQueue.find(q => q.sap === it.sap);
+                    if (ex) ex.qty += it.qty;
+                    else repoQueue.push({ sap: it.sap, desc: it.desc, qty: it.qty });
+                }
+            });
+            closeDriveMatVerifyModal();
+            switchTab('repo');
+            renderRepoQueue();
+            showToast('Materiales cargados a la cola de Reposición.', 'success');
+        }
+
+        async function applyDriveMaterialsAsStockSap() {
+            const map = {};
+            driveMatSessionItems.forEach(it => { map[it.sap] = Number(it.qty || 0); });
+            for (const mat of cachedMaterials) {
+                mat.sapStock = map[mat.sap] !== undefined ? map[mat.sap] : 0;
+                await dbPut('materials', mat);
+            }
+            closeDriveMatVerifyModal();
+            await loadAllViews();
+            const syncLbl = document.getElementById('realsap-last-sync-label');
+            if (syncLbl) syncLbl.textContent = `Última sincronización Drive SAP: ${new Date().toLocaleString('es-AR')}`;
+            showToast('Stock SAP actualizado. Compará diferencias en Información -> Reporte Real SAP.', 'success');
+        }
+
+        async function handleDriveEquipmentsScreenshotSelected(event) {
+            const files = Array.from(event.target.files || []);
+            if (files.length === 0) return;
+            const banner = document.getElementById('drive-eq-processing-banner');
+            if (banner) banner.classList.remove('hidden');
+
+            const dataUrls = [];
+            for (const f of files) dataUrls.push(await fileToCompressedDataUrl(f));
+
+            const apiKey = getSavedGeminiApiKey();
+            const detected = [];
+
+            if (apiKey) {
+                const prompt = `Analiza estas capturas de pantalla del Drive de Equipos (HDE MDQ) asignados al técnico.
+Extrae todas las Series o MACs de módems, ONTs, decos o extensores.
+Responde ÚNICAMENTE con JSON válido:
+{"equipments":[{"serial":"SERIE_O_MAC_EN_MAYUSCULAS","model":"Módem"}]}`;
+
+                const res = await callGeminiVisionJSON(apiKey, dataUrls, prompt);
+                if (res && Array.isArray(res.equipments)) {
+                    res.equipments.forEach(eq => {
+                        const ser = String(eq.serial || '').trim().toUpperCase();
+                        if (ser.length >= 5) {
+                            detected.push({ serial: ser, model: eq.model || 'Módem' });
+                        }
+                    });
+                }
+            }
+
+            if (banner) banner.classList.add('hidden');
+            driveEqSessionItems = detected;
+            renderDriveEqDetectedList();
+            document.getElementById('drive-eq-verify-modal').classList.remove('hidden');
+        }
+
+        function renderDriveEqDetectedList() {
+            const box = document.getElementById('drive-eq-detected-list');
+            if (!box) return;
+            if (driveEqSessionItems.length === 0) {
+                box.innerHTML = `<p class="text-xs text-slate-500 text-center py-4">No se detectaron series automáticamente. Agregalas manualmente abajo.</p>`;
+                return;
+            }
+            box.innerHTML = driveEqSessionItems.map((it, idx) => `
+                <div class="flex items-center justify-between gap-2 bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs">
+                    <span class="font-mono font-bold text-emerald-400">${it.serial}</span>
+                    <div class="flex items-center gap-2">
+                        <span class="text-slate-300">${it.model}</span>
+                        <button type="button" onclick="driveEqSessionItems.splice(${idx},1);renderDriveEqDetectedList();" class="text-rose-400"><i class="fa-solid fa-trash"></i></button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function addManualItemToDriveEqSession() {
+            const serial = (document.getElementById('drive-eq-add-serial')?.value || '').trim().toUpperCase();
+            const model = document.getElementById('drive-eq-add-model')?.value || 'Módem';
+            if (!serial) return;
+            driveEqSessionItems.push({ serial, model });
+            document.getElementById('drive-eq-add-serial').value = '';
+            renderDriveEqDetectedList();
+        }
+
+        function closeDriveEqVerifyModal() {
+            document.getElementById('drive-eq-verify-modal').classList.add('hidden');
+        }
+
+        async function confirmDriveEquipmentsRepo() {
+            for (const eq of driveEqSessionItems) {
+                await dbPut('equipments', {
+                    serial: eq.serial,
+                    model: eq.model,
+                    status: 'DISPONIBLE',
+                    date: new Date().toLocaleDateString('es-AR')
+                });
+                await dbPut('movements', {
+                    dateISO: new Date().toISOString(),
+                    ot: 'DRIVE-EQUIPOS',
+                    type: 'REPOSICION',
+                    code: eq.serial,
+                    detail: `Ingreso ${eq.model}`,
+                    qty: 1
+                });
+            }
+            closeDriveEqVerifyModal();
+            await loadAllViews();
+            showToast(`${driveEqSessionItems.length} equipos ingresados desde Drive.`, 'success');
+        }
+
+        // =========================================================
+        // 4. COPIA DE SEGURIDAD / RESTAURACIÓN JSON COMPLETA
+        // =========================================================
+        async function exportFullBackupJSON() {
+            const payload = {
+                version: 2,
+                exportedAt: new Date().toISOString(),
+                almacen: currentAlmacenCode,
+                materials: await dbGetAll('materials'),
+                equipments: await dbGetAll('equipments'),
+                movements: await dbGetAll('movements'),
+                eppRequests: await dbGetAll('eppRequests'),
+                toolsCatalog: cachedToolsCatalog
+            };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `Backup_TecoStock_${currentAlmacenCode}_${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+            showToast('Copia de seguridad descargada.', 'success');
+        }
+
+        async function importFullBackupJSON(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            try {
+                const text = await file.text();
+                const data = JSON.parse(text);
+                if (Array.isArray(data.materials)) {
+                    for (const m of data.materials) await dbPut('materials', m);
+                }
+                if (Array.isArray(data.equipments)) {
+                    for (const e of data.equipments) await dbPut('equipments', e);
+                }
+                if (Array.isArray(data.movements)) {
+                    for (const mov of data.movements) await dbPut('movements', mov);
+                }
+                if (Array.isArray(data.eppRequests)) {
+                    for (const req of data.eppRequests) await dbPut('eppRequests', req);
+                }
+                if (Array.isArray(data.toolsCatalog)) {
+                    cachedToolsCatalog = data.toolsCatalog;
+                    await saveConfig('toolsCatalog', cachedToolsCatalog);
+                }
+                await loadAllViews();
+                showToast('Copia de seguridad restaurada con éxito.', 'success');
+            } catch (err) {
+                showToast('El archivo de respaldo no es válido.', 'error');
+            }
+        }
+
+        // =========================================================
+        // 5. BASE DE DATOS LOCAL (INDEXEDDB) Y CATÁLOGOS
         // =========================================================
         const DB_NAME = 'TecoStockDB_v2';
         const DB_VERSION = 2;
@@ -2021,7 +2996,6 @@
         let realSapFilterMode = 'DIFF';
         let currentAlmacenCode = 'S036';
 
-        // Criterio de bobinas/cajas completas para cables de metraje
         const CABLE_REEL_PACKS = {
             '10100030': { size: 305, label: 'bobina(s) 305m' },
             '10100033': { size: 153, label: 'caja(s) 153m' },
@@ -2073,23 +3047,70 @@
         ];
 
         const DEFAULT_TOOLS_EPP_CATALOG = [
-            { code: 'EPP-001', desc: 'CASCO DIELECTRICO CON BARBIJO', cat: 'EPP' },
-            { code: 'EPP-002', desc: 'LENTES DE SEGURIDAD CLAROS', cat: 'EPP' },
-            { code: 'EPP-003', desc: 'LENTES DE SEGURIDAD OSCUROS', cat: 'EPP' },
-            { code: 'EPP-004', desc: 'GUANTES DIELECTRICOS / MECANICOS', cat: 'EPP' },
-            { code: 'EPP-005', desc: 'BOTINES DE SEGURIDAD DIELECTRICOS', cat: 'EPP' },
-            { code: 'EPP-006', desc: 'ARNES DE SEGURIDAD + CABO DE VIDA', cat: 'EPP' },
-            { code: 'EPP-007', desc: 'CHALECO REFLECTIVO ALTA VISIBILIDAD', cat: 'EPP' },
-            { code: 'EPP-008', desc: 'PROTECCION AUDITIVA COPA / ENDURAL', cat: 'EPP' },
-            { code: 'HER-001', desc: 'PINZA AMPEROMETRICA DIGITAL', cat: 'HERRAMIENTA' },
-            { code: 'HER-002', desc: 'POWER METER OPTICO FTTH', cat: 'HERRAMIENTA' },
-            { code: 'HER-003', desc: 'COMPRESORA CONECTORES RG-6', cat: 'HERRAMIENTA' },
-            { code: 'HER-004', desc: 'PELACABLES ROTATIVO RG-6', cat: 'HERRAMIENTA' },
-            { code: 'HER-005', desc: 'PELACABLES DROP FTTH', cat: 'HERRAMIENTA' },
-            { code: 'HER-006', desc: 'CLIVADORA FIBRA OPTICA', cat: 'HERRAMIENTA' },
-            { code: 'HER-007', desc: 'BUSCAPOLO INDUCTIVO SIN CONTACTO', cat: 'HERRAMIENTA' },
-            { code: 'HER-008', desc: 'TALADRO PERCUTOR INALAMBRICO', cat: 'HERRAMIENTA' },
-            { code: 'HER-009', desc: 'ESCALERA DIELECTRICA EXTENSIBLE', cat: 'HERRAMIENTA' }
+            // --- GRUPO 1: EPP (Ordenado alfabéticamente) ---
+            { code: '730210017', desc: 'Arnes sin cabo de vida.', cat: 'EPP' },
+            { code: '730200004', desc: 'Cabo de vida', cat: 'EPP' },
+            { code: '730100036', desc: 'Casco.', cat: 'EPP' },
+            { code: '730200071', desc: 'Chaleco Reflectivo.', cat: 'EPP' },
+            { code: '170900041', desc: 'Cinta D/Peligro.', cat: 'EPP' },
+            { code: '720100001', desc: 'Cono.', cat: 'EPP' },
+            { code: '730200082', desc: 'Faja Talle M.', cat: 'EPP' },
+            { code: '730200083', desc: 'Faja Talle L.', cat: 'EPP' },
+            { code: '730200084', desc: 'Faja Talle XL.', cat: 'EPP' },
+            { code: '730100022', desc: 'Gafas de Seguridad.', cat: 'EPP' },
+            { code: '730200097', desc: 'Gancho Salva Caída.', cat: 'EPP' },
+            { code: '730300023', desc: 'Guantes Dieléctricos.', cat: 'EPP' },
+            { code: '730300071', desc: 'Guantes mult. T8.', cat: 'EPP' },
+            { code: '730300072', desc: 'Guantes mult. T9.', cat: 'EPP' },
+            { code: '730300073', desc: 'Guantes mult. T10.', cat: 'EPP' },
+            { code: '170900094', desc: 'Repelente mosquitos', cat: 'EPP' },
+            { code: '730200096', desc: 'Soga Salva Caída.', cat: 'EPP' },
+
+            // --- GRUPO 2: HERRAMIENTAS (Ordenado alfabéticamente) ---
+            { code: '320700029', desc: 'Alargue.', cat: 'HERRAMIENTA' },
+            { code: '281310005', desc: 'Alicate.', cat: 'HERRAMIENTA' },
+            { code: '211200160', desc: 'Cadena Grande.', cat: 'HERRAMIENTA' },
+            { code: '280600173', desc: 'Caja de herramientas.', cat: 'HERRAMIENTA' },
+            { code: '280600217', desc: 'Caja Multiuso.', cat: 'HERRAMIENTA' },
+            { code: '211200140', desc: 'Candado Chico.', cat: 'HERRAMIENTA' },
+            { code: '211200141', desc: 'Candado Grande.', cat: 'HERRAMIENTA' },
+            { code: '280310002', desc: 'Carro Porta Bobina.', cat: 'HERRAMIENTA' },
+            { code: '281400016', desc: 'Churrera.', cat: 'HERRAMIENTA' },
+            { code: '280310011', desc: 'Cinta pasacable.', cat: 'HERRAMIENTA' },
+            { code: '281300005', desc: 'Dest. Phillips Chico.', cat: 'HERRAMIENTA' },
+            { code: '281300006', desc: 'Dest. Phillips Mediano.', cat: 'HERRAMIENTA' },
+            { code: '281300009', desc: 'Dest. Plano Chico.', cat: 'HERRAMIENTA' },
+            { code: '281300013', desc: 'Dest. Plano Mediano.', cat: 'HERRAMIENTA' },
+            { code: '720400114', desc: 'Escalera 13 Peldaños.', cat: 'HERRAMIENTA' },
+            { code: '720400043', desc: 'Escalera chica.', cat: 'HERRAMIENTA' },
+            { code: '170700109', desc: 'Lave Caja Estanca Estrella.', cat: 'HERRAMIENTA' },
+            { code: '281300016', desc: 'Llave Fija 7/16.', cat: 'HERRAMIENTA' },
+            { code: '281300034', desc: 'Llave Fija 9/16.', cat: 'HERRAMIENTA' },
+            { code: '170700126', desc: 'Llave Paleta Estanca.', cat: 'HERRAMIENTA' },
+            { code: '280700022', desc: 'Martillo.', cat: 'HERRAMIENTA' },
+            { code: '280600194', desc: 'Mecha N°6 Pitones.', cat: 'HERRAMIENTA' },
+            { code: '280600137', desc: 'Mecha N°8 Pitones.', cat: 'HERRAMIENTA' },
+            { code: '280600229', desc: 'Mecha Pasante 8 mm.', cat: 'HERRAMIENTA' },
+            { code: '280600230', desc: 'Mecha Pasante 10 mm.', cat: 'HERRAMIENTA' },
+            { code: '280600181', desc: 'Mecha Pasante 12 mm.', cat: 'HERRAMIENTA' },
+            { code: '330200045', desc: 'Medidor tension Fluke', cat: 'HERRAMIENTA' },
+            { code: '331410015', desc: 'Mochila.', cat: 'HERRAMIENTA' },
+            { code: '280600172', desc: 'Morral.', cat: 'HERRAMIENTA' },
+            { code: '281000019', desc: 'Pelacable.', cat: 'HERRAMIENTA' },
+            { code: '700400023', desc: 'Penetril.', cat: 'HERRAMIENTA' },
+            { code: '280100007', desc: 'Percutora Eléctrica.', cat: 'HERRAMIENTA' },
+            { code: '281100021', desc: 'Pértiga.', cat: 'HERRAMIENTA' },
+            { code: '281010001', desc: 'Pinza Crimpa rj 45 / tel', cat: 'HERRAMIENTA' },
+            { code: '281310002', desc: 'Pinza de Fuerza.', cat: 'HERRAMIENTA' },
+            { code: '281310003', desc: 'Pinza de Punta.', cat: 'HERRAMIENTA' },
+            { code: '281200046', desc: 'Pinza Pelador Cable FTTH', cat: 'HERRAMIENTA' },
+            { code: '281000007', desc: 'Prensa Conector.', cat: 'HERRAMIENTA' },
+            { code: '720400025', desc: 'Roldana esc. tramo base.', cat: 'HERRAMIENTA' },
+            { code: '720400026', desc: 'Roldana esc. tramo exten.', cat: 'HERRAMIENTA' },
+            { code: '720400019', desc: 'Soga riel escalera.', cat: 'HERRAMIENTA' },
+            { code: '720400021', desc: 'Traba Peldaño Derecho.', cat: 'HERRAMIENTA' },
+            { code: '720400020', desc: 'Traba Peldaño Izquierdo.', cat: 'HERRAMIENTA' },
+            { code: '720400022', desc: 'Zapata.', cat: 'HERRAMIENTA' }
         ];
 
         let cachedToolsCatalog = [];
@@ -2199,7 +3220,13 @@
                 }
             }
             const savedTools = await getConfig('toolsCatalog', null);
-            cachedToolsCatalog = Array.isArray(savedTools) && savedTools.length ? savedTools : [...DEFAULT_TOOLS_EPP_CATALOG];
+            const isLegacyGeneric = Array.isArray(savedTools) && savedTools.some(t => String(t.code || '').startsWith('EPP-00'));
+            if (Array.isArray(savedTools) && savedTools.length && !isLegacyGeneric) {
+                cachedToolsCatalog = savedTools;
+            } else {
+                cachedToolsCatalog = [...DEFAULT_TOOLS_EPP_CATALOG];
+                await saveConfig('toolsCatalog', cachedToolsCatalog);
+            }
 
             const savedAlm = await getConfig('almacenCode', null);
             if (savedAlm) {
@@ -2210,7 +3237,7 @@
         }
 
         // =========================================================
-        // 2. NAVEGACIÓN DE PESTAÑAS Y RENDERIZADO GENERAL
+        // 6. NAVEGACIÓN DE PESTAÑAS Y RENDERIZADO GENERAL
         // =========================================================
         function switchTab(tabName) {
             const tabs = ['cargar', 'stock', 'repo', 'historial'];
@@ -2219,11 +3246,9 @@
                 const btn = document.getElementById(`nav-btn-${t}`);
                 if (view) view.classList.toggle('hidden', t !== tabName);
                 if (btn) {
-                    if (t === tabName) {
-                        btn.className = 'px-3.5 py-2 rounded-lg text-xs font-bold bg-blue-600 text-white shadow transition-all flex items-center gap-1.5 whitespace-nowrap';
-                    } else {
-                        btn.className = 'px-3.5 py-2 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition-all flex items-center gap-1.5 whitespace-nowrap';
-                    }
+                    btn.className = t === tabName
+                        ? 'px-3.5 py-2 rounded-lg text-xs font-bold bg-blue-600 text-white shadow transition-all flex items-center gap-1.5 whitespace-nowrap'
+                        : 'px-3.5 py-2 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition-all flex items-center gap-1.5 whitespace-nowrap';
                 }
             });
             if (tabName === 'stock') loadStockUI();
@@ -2238,11 +3263,9 @@
                 const btn = document.getElementById(`hist-subbtn-${s}`);
                 if (view) view.classList.toggle('hidden', s !== subName);
                 if (btn) {
-                    if (s === subName) {
-                        btn.className = 'px-3 py-2 rounded-lg text-xs font-bold bg-blue-600 text-white shadow transition-all';
-                    } else {
-                        btn.className = 'px-3 py-2 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:text-white transition-all';
-                    }
+                    btn.className = s === subName
+                        ? 'px-3 py-2 rounded-lg text-xs font-bold bg-blue-600 text-white shadow transition-all'
+                        : 'px-3 py-2 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:text-white transition-all';
                 }
             });
             loadHistorialUI();
@@ -2267,12 +3290,10 @@
             cachedMovements = await dbGetAll('movements');
             cachedEppRequests = await dbGetAll('eppRequests');
 
-            const badge = document.getElementById('header-almacen-badge');
-            const stockTitle = document.getElementById('stock-almacen-title');
-            const histTitle = document.getElementById('hist-title-almacen-code');
-            if (badge) badge.textContent = currentAlmacenCode;
-            if (stockTitle) stockTitle.textContent = currentAlmacenCode;
-            if (histTitle) histTitle.textContent = currentAlmacenCode;
+            ['header-almacen-badge', 'stock-almacen-title', 'hist-title-almacen-code'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = currentAlmacenCode;
+            });
 
             updateProductionCounters();
             populateSapDatalist();
@@ -2339,7 +3360,7 @@
         }
 
         // =========================================================
-        // 3. MI STOCK (TABLA SIN COLUMNA "ESTADO: AUDITADO")
+        // 7. MI STOCK, REPOSICIÓN, HISTORIAL Y HERRAMIENTAS / EPP
         // =========================================================
         function loadStockUI() {
             const tbody = document.getElementById('stock-table-body');
@@ -2392,7 +3413,6 @@
                 }).join('');
             }
 
-            // Equipos disponibles
             const availEq = cachedEquipments.filter(e => e.status === 'DISPONIBLE');
             const eqCount = document.getElementById('available-equip-count');
             const eqBody = document.getElementById('available-equip-table-body');
@@ -2426,9 +3446,6 @@
             loadRepoUI();
         }
 
-        // =========================================================
-        // 4. REPOSICIÓN Y FALTANTES (CON BOBINAS/CAJAS COMPLETAS)
-        // =========================================================
         function setRepoMaterialFilter(mode) {
             repoMaterialFilter = mode;
             const btnFav = document.getElementById('repo-filter-fav');
@@ -2616,11 +3633,7 @@
             showToast(`${lines.length} equipos ingresados.`, 'success');
         }
 
-        // =========================================================
-        // 5. INFORMACIÓN, PEDIDO PAÑOL Y HERRAMIENTAS / EPP
-        // =========================================================
         function loadHistorialUI() {
-            // Movimientos
             const movBody = document.getElementById('history-table-body');
             if (movBody) {
                 const sorted = [...cachedMovements].sort((a, b) => (b.id || 0) - (a.id || 0));
@@ -2638,7 +3651,6 @@
                     `).join('');
             }
 
-            // Recuperados
             const recBody = document.getElementById('recuperados-table-body');
             if (recBody) {
                 const recs = cachedEquipments.filter(e => e.status === 'RECUPERADO');
@@ -2657,7 +3669,6 @@
                     `).join('');
             }
 
-            // Fallas de origen
             const falBody = document.getElementById('fallas-origen-table-body');
             if (falBody) {
                 const fals = cachedEquipments.filter(e => e.status === 'FALLA_ORIGEN');
@@ -2676,7 +3687,6 @@
                     `).join('');
             }
 
-            // Traspasos
             const trasBody = document.getElementById('traspasos-table-body');
             if (trasBody) {
                 const tras = cachedMovements.filter(m => m.type === 'TRASPASO');
@@ -2694,7 +3704,6 @@
                     `).join('');
             }
 
-            // Reposiciones
             const repBody = document.getElementById('reposiciones-table-body');
             if (repBody) {
                 const reps = cachedMovements.filter(m => m.type === 'REPOSICION');
@@ -2710,7 +3719,6 @@
                     `).join('');
             }
 
-            // Stock Ideal
             const idealBody = document.getElementById('ideal-table-body');
             if (idealBody) {
                 idealBody.innerHTML = cachedMaterials.map(m => `
@@ -2725,7 +3733,6 @@
                 `).join('');
             }
 
-            // Pedido Pañol (con bobinas/cajas completas)
             const pedBody = document.getElementById('pedido-table-body');
             if (pedBody) {
                 const rows = [];
@@ -2748,7 +3755,6 @@
                     : rows.join('');
             }
 
-            // Reporte Real SAP
             const realBody = document.getElementById('realsap-table-body');
             if (realBody) {
                 let okC = 0, plusC = 0, minusC = 0;
@@ -2827,13 +3833,28 @@
             showToast(`Equipo ${serial} marcado como devuelto a depósito.`, 'success');
         }
 
-        // =========================================================
-        // 6. MÓDULO HERRAMIENTAS Y EPP CON AUTORIZACIÓN SUPERVISOR
-        // =========================================================
         function renderEppToolsSection() {
             const sel = document.getElementById('epp-item-select');
             if (sel) {
-                sel.innerHTML = cachedToolsCatalog.map(t => `<option value="${t.code}">[${t.cat}] ${t.code} - ${t.desc}</option>`).join('');
+                const eppItems = cachedToolsCatalog
+                    .filter(t => String(t.cat || '').toUpperCase() === 'EPP')
+                    .sort((a, b) => a.desc.localeCompare(b.desc, 'es'));
+                const toolItems = cachedToolsCatalog
+                    .filter(t => String(t.cat || '').toUpperCase() !== 'EPP')
+                    .sort((a, b) => a.desc.localeCompare(b.desc, 'es'));
+
+                let html = '';
+                if (eppItems.length > 0) {
+                    html += `<optgroup label="━━━ EPP (Elementos de Protección Personal) ━━━">` +
+                        eppItems.map(t => `<option value="${t.code}">[EPP] ${t.desc} (SAP ${t.code})</option>`).join('') +
+                        `</optgroup>`;
+                }
+                if (toolItems.length > 0) {
+                    html += `<optgroup label="━━━ HERRAMIENTAS ━━━">` +
+                        toolItems.map(t => `<option value="${t.code}">[HERR] ${t.desc} (SAP ${t.code})</option>`).join('') +
+                        `</optgroup>`;
+                }
+                sel.innerHTML = html;
             }
             renderEppDraftList();
             renderEppRequestsHistory();
@@ -2912,8 +3933,8 @@
         function sendEppRequestToSupervisorWhatsApp(reqCode) {
             const req = cachedEppRequests.find(r => r.reqCode === reqCode);
             if (!req) return;
-            const lines = req.items.map(i => `• (${i.qty}) [${i.code}] ${i.desc}${i.obs ? ' - ' + i.obs : ''}`).join('\n');
-            const msg = `🛠️ *SOLICITUD AUTORIZACIÓN HERRAMIENTAS / EPP*\n• *N° Solicitud:* *${req.reqCode}*\n• *Almacén / Técnico:* ${req.almacen} (${req.techLegajo})\n• *Supervisor:* ${req.supName} (${req.supLegajo})\n• *Motivo:* ${req.motivo}\n\n*Detalle:*\n${lines}\n\nPor favor generame el código de validación desde tu app TecoStock AS.`;
+            const lines = req.items.map(i => `• (${i.qty}) [SAP ${i.code}] ${i.desc}${i.obs ? ' - ' + i.obs : ''}`).join('\n');
+            const msg = `🛠️ *SOLICITUD DE HERRAMIENTAS / EPP*\n• *N° Solicitud:* *${req.reqCode}*\n• *Almacén / Técnico:* ${req.almacen} (${req.techLegajo})\n• *Supervisor:* ${req.supName} (${req.supLegajo})\n• *Motivo:* ${req.motivo}\n\n*Detalle solicitado:*\n${lines}\n\nPor favor aprobala y enviala a Nacho desde tu app TecoStock AS, y pasame el *Código de Gestión*.`;
             window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
         }
 
@@ -2924,20 +3945,27 @@
             const entered = (input?.value || '').trim().toUpperCase();
             const expected = computeSupervisorEppAuthCode(req.reqCode, req.supLegajo);
             if (!entered || entered !== expected) {
-                showToast(`Código de validación incorrecto para ${req.supName}.`, 'error');
+                showToast(`Código de Gestión incorrecto para ${req.supName}.`, 'error');
                 return;
             }
-            req.status = 'AUTORIZADO';
+            req.status = 'SOLICITUD COMPLETADA';
             req.authCode = entered;
             req.authorizedAt = new Date().toLocaleString('es-AR');
             await dbPut('eppRequests', req);
             cachedEppRequests = await dbGetAll('eppRequests');
             renderEppToolsSection();
-            showToast(`Solicitud ${reqCode} AUTORIZADA por ${req.supName}.`, 'success');
+            showToast(`¡${reqCode} marcada como SOLICITUD COMPLETADA!`, 'success');
         }
 
         function renderEppRequestsHistory() {
             const box = document.getElementById('epp-requests-container');
+            const counterEl = document.getElementById('epp-completed-counter');
+            const summaryEl = document.getElementById('epp-completed-summary-badge');
+
+            const completedCount = cachedEppRequests.filter(r => r.status === 'SOLICITUD COMPLETADA' || r.status === 'AUTORIZADO').length;
+            if (counterEl) counterEl.textContent = completedCount;
+            if (summaryEl) summaryEl.textContent = `${completedCount} Solicitud(es) Completada(s)`;
+
             if (!box) return;
             if (cachedEppRequests.length === 0) {
                 box.innerHTML = `<p class="text-xs text-slate-500 text-center py-4">No hay solicitudes de herramientas o EPP registradas.</p>`;
@@ -2945,39 +3973,38 @@
             }
             const sorted = [...cachedEppRequests].reverse();
             box.innerHTML = sorted.map(r => {
-                const isAuth = r.status === 'AUTORIZADO';
-                const itemsHtml = r.items.map(i => `<li class="text-slate-300">• <strong>x${i.qty}</strong> [${i.code}] ${i.desc} ${i.obs ? '(' + i.obs + ')' : ''}</li>`).join('');
+                const isCompleted = r.status === 'SOLICITUD COMPLETADA' || r.status === 'AUTORIZADO';
+                const statusLabel = isCompleted ? 'SOLICITUD COMPLETADA ✓' : 'PENDIENTE DE GESTIÓN SUP.';
+                const itemsHtml = r.items.map(i => `<li class="text-slate-300">• <strong>x${i.qty}</strong> [SAP ${i.code}] ${i.desc} ${i.obs ? '(' + i.obs + ')' : ''}</li>`).join('');
                 return `
-                    <div class="bg-slate-950 border ${isAuth ? 'border-emerald-500/40' : 'border-amber-500/40'} rounded-xl p-4 space-y-2.5 text-xs">
+                    <div class="bg-slate-950 border ${isCompleted ? 'border-emerald-500/40' : 'border-amber-500/40'} rounded-xl p-4 space-y-2.5 text-xs">
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <div>
                                 <span class="font-mono font-extrabold text-blue-400">${r.reqCode}</span>
-                                <span class="ml-2 px-2 py-0.5 rounded text-[10px] font-bold ${isAuth ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'}">${r.status}</span>
+                                <span class="ml-2 px-2 py-0.5 rounded text-[10px] font-bold ${isCompleted ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'}">${statusLabel}</span>
                                 <span class="ml-1.5 text-slate-400 text-[11px]">${r.motivo}</span>
                             </div>
                             <span class="text-[11px] text-slate-400">Sup: <strong class="text-white">${r.supName} (${r.supLegajo})</strong></span>
                         </div>
                         <ul class="space-y-1 pl-1">${itemsHtml}</ul>
-                        ${!isAuth ? `
+                        ${!isCompleted ? `
                             <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-800">
                                 <button type="button" onclick="sendEppRequestToSupervisorWhatsApp('${r.reqCode}')" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-emerald-300 text-[11px] font-bold rounded-lg border border-slate-700">
                                     <i class="fa-brands fa-whatsapp mr-1"></i> Reenviar a ${r.supName}
                                 </button>
-                                <input type="text" id="pin-input-${r.reqCode}" maxlength="6" placeholder="PIN Supervisor (6 car.)" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs font-mono font-bold text-emerald-300 uppercase outline-none w-44">
+                                <input type="text" id="pin-input-${r.reqCode}" maxlength="6" placeholder="Cód. Gestión Supervisor" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs font-mono font-bold text-amber-300 uppercase outline-none w-48">
                                 <button type="button" onclick="validateEppSupervisorPin('${r.reqCode}')" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold rounded-lg">
-                                    Validar PIN
+                                    Confirmar Gestión
                                 </button>
                             </div>
                         ` : `
                             <div class="bg-emerald-950/40 border border-emerald-500/30 rounded-lg p-2.5 flex flex-wrap items-center justify-between gap-2">
                                 <span class="text-[11px] text-emerald-300 font-bold">
-                                    <i class="fa-solid fa-circle-check mr-1"></i> AUTORIZADO POR ${r.supName} (${r.supLegajo}) &bull; Cód: ${r.authCode} &bull; ${r.authorizedAt}
+                                    <i class="fa-solid fa-circle-check mr-1"></i> SOLICITUD COMPLETADA &bull; Gestionada por ${r.supName} (${r.supLegajo}) &bull; Cód: ${r.authCode} &bull; ${r.authorizedAt}
                                 </span>
                                 <div class="flex flex-wrap gap-1.5">
                                     <button type="button" onclick="exportEppRequestExcel('${r.reqCode}', 'download')" class="px-2.5 py-1 bg-slate-800 text-emerald-300 text-[11px] font-bold rounded-lg border border-slate-700">Excel</button>
                                     <button type="button" onclick="exportEppRequestPdf('${r.reqCode}', 'download')" class="px-2.5 py-1 bg-slate-800 text-white text-[11px] font-bold rounded-lg border border-slate-700">PDF</button>
-                                    <button type="button" onclick="exportEppRequestPdf('${r.reqCode}', 'whatsapp')" class="px-2.5 py-1 bg-emerald-600 text-white text-[11px] font-bold rounded-lg">WhatsApp</button>
-                                    <button type="button" onclick="exportEppRequestExcel('${r.reqCode}', 'mail')" class="px-2.5 py-1 bg-blue-600 text-white text-[11px] font-bold rounded-lg">Mail</button>
                                 </div>
                             </div>
                         `}
@@ -3024,7 +4051,7 @@
         }
 
         // =========================================================
-        // 7. EXPORTACIONES PDF / EXCEL (.CSV) + WHATSAPP / MAIL
+        // 8. EXPORTACIONES PDF / EXCEL (.CSV) + WHATSAPP / MAIL
         // =========================================================
         function downloadCsvFile(filename, headers, rows) {
             const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
@@ -3196,29 +4223,60 @@
         }
 
         // =========================================================
-        // 8. MODALES SECUNDARIOS Y CARGA MANUAL DE OT
+        // 9. MODALES SECUNDARIOS Y CARGA MANUAL DE OT
         // =========================================================
         let sessionOTMaterials = [];
         let sessionOTEquipments = [];
         let selectedFallaSerial = '';
 
-        function openManualOTModal() {
-            sessionOTMaterials = [];
-            sessionOTEquipments = [];
-            document.getElementById('modal-ot-number').value = '';
-            renderSessionOTLists();
-            document.getElementById('ot-verify-modal').classList.remove('hidden');
-        }
-        function closeOTVerifyModal() {
-            document.getElementById('ot-verify-modal').classList.add('hidden');
-        }
         function checkDuplicateOTWarning() {
             const ot = (document.getElementById('modal-ot-number')?.value || '').trim();
             const alertBox = document.getElementById('modal-ot-duplicate-alert');
-            if (!alertBox) return;
-            const dup = cachedMovements.find(m => m.type === 'CONSUMO_OT' && m.ot === ot);
-            alertBox.classList.toggle('hidden', !dup);
+            const detailsEl = document.getElementById('modal-ot-duplicate-details');
+            if (!alertBox || !detailsEl) return;
+
+            if (!ot) {
+                alertBox.classList.add('hidden');
+                return;
+            }
+            const existingMoves = cachedMovements.filter(m => String(m.ot || '').trim() === ot && (m.type === 'CONSUMO_OT' || m.type === 'RETIRO_OT'));
+            if (existingMoves.length > 0) {
+                const lastDate = new Date(existingMoves[existingMoves.length - 1].dateISO).toLocaleString('es-AR');
+                detailsEl.textContent = `Registrada el ${lastDate} (${existingMoves.length} ítems descargados). Verificá si no es una captura repetida antes de confirmar.`;
+                alertBox.classList.remove('hidden');
+            } else {
+                alertBox.classList.add('hidden');
+            }
         }
+
+        function openManualOTModal() {
+            pendingOTImageQueue = [];
+            totalOTBatchCount = 0;
+            currentOTBatchIndex = 0;
+            sessionOTMaterials = [];
+            sessionOTEquipments = [];
+            const stepBadge = document.getElementById('ot-queue-step-badge');
+            const skipBtn = document.getElementById('ot-skip-queue-btn');
+            const confirmTxt = document.getElementById('ot-confirm-process-btn-text');
+            if (stepBadge) stepBadge.classList.add('hidden');
+            if (skipBtn) skipBtn.classList.add('hidden');
+            if (confirmTxt) confirmTxt.textContent = 'Confirmar y Descontar Stock';
+
+            document.getElementById('modal-ot-number').value = '';
+            checkDuplicateOTWarning();
+            renderSessionOTLists();
+            document.getElementById('ot-verify-modal').classList.remove('hidden');
+        }
+
+        function closeOTVerifyModal(clearQueue = false) {
+            if (clearQueue) {
+                pendingOTImageQueue = [];
+                totalOTBatchCount = 0;
+                currentOTBatchIndex = 0;
+            }
+            document.getElementById('ot-verify-modal').classList.add('hidden');
+        }
+
         function addManualMatToSession() {
             const raw = (document.getElementById('modal-add-mat-sap')?.value || '').trim();
             const qty = Math.max(1, parseInt(document.getElementById('modal-add-mat-qty')?.value || '1', 10));
@@ -3231,6 +4289,7 @@
             document.getElementById('modal-add-mat-sap').value = '';
             renderSessionOTLists();
         }
+
         function addManualEqToSession() {
             const serial = (document.getElementById('modal-add-eq-serial')?.value || '').trim().toUpperCase();
             const type = document.getElementById('modal-add-eq-type')?.value || 'C';
@@ -3239,6 +4298,7 @@
             document.getElementById('modal-add-eq-serial').value = '';
             renderSessionOTLists();
         }
+
         function renderSessionOTLists() {
             const mBox = document.getElementById('modal-ot-materials-list');
             const eBox = document.getElementById('modal-ot-equipments-list');
@@ -3266,6 +4326,7 @@
                     `).join('');
             }
         }
+
         async function confirmAndProcessOT() {
             const ot = (document.getElementById('modal-ot-number')?.value || '').trim() || 'SIN-OT';
             const nowISO = new Date().toISOString();
@@ -3313,9 +4374,16 @@
                     });
                 }
             }
-            closeOTVerifyModal();
+            closeOTVerifyModal(false);
             await loadAllViews();
             showToast(`OT #${ot} descargada y stock actualizado.`, 'success');
+
+            if (pendingOTImageQueue.length > 0) {
+                await processNextQueuedOTImage();
+            } else {
+                totalOTBatchCount = 0;
+                currentOTBatchIndex = 0;
+            }
         }
 
         function openAlmacenModal() {
@@ -3499,11 +4567,13 @@
         }
 
         // =========================================================
-        // 9. INICIALIZACIÓN AL CARGAR LA VENTANA
+        // 10. INICIALIZACIÓN AL CARGAR LA VENTANA
         // =========================================================
         window.addEventListener('DOMContentLoaded', async () => {
             const devEl = document.getElementById('login-device-id-display');
             if (devEl) devEl.textContent = `#${CURRENT_DEVICE_ID}`;
+
+            updateGeminiStatusBadge();
 
             try {
                 const rawSaved = localStorage.getItem(LICENSE_STORAGE_FLAG);
