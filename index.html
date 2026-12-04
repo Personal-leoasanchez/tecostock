@@ -318,10 +318,20 @@
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <div>
                             <h2 class="text-base font-bold text-white flex items-center gap-2">
-                                <i class="fa-solid fa-dolly text-blue-500"></i> Ingreso de Materiales (Pañol / Drive)
+                                <i class="fa-solid fa-dolly text-blue-500"></i> Ingreso de Materiales (Pañol)
                             </h2>
-                            <p class="text-xs text-slate-400">Sumá materiales de forma manual o subí capturas de pantalla del Drive SAP.</p>
+                            <p class="text-xs text-slate-400">Sumá materiales manualmente o subí captura de la planilla de reposición entregada por Pañol.</p>
                         </div>
+                        <button type="button" onclick="triggerDriveMaterialsScreenshot()" class="px-3.5 py-2 bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold rounded-xl shadow flex items-center gap-1.5 transition-all">
+                            <i class="fa-solid fa-image"></i> Captura Reposición Pañol
+                        </button>
+                        <input type="file" id="drive-mat-screenshot-input" accept="image/*" multiple class="hidden" onchange="handleDriveMaterialsScreenshotSelected(event)">
+                    </div>
+
+                    <div id="drive-mat-processing-banner" class="hidden bg-cyan-950/60 border border-cyan-500/40 rounded-xl p-3 flex items-center gap-2.5 text-xs text-cyan-200">
+                        <i class="fa-solid fa-circle-notch fa-spin text-cyan-400 text-base"></i>
+                        <span>Analizando captura de Reposición Pañol (Materiales y cantidades)...</span>
+                    </div>
                         <button type="button" onclick="triggerDriveMaterialsScreenshot()" class="px-3.5 py-2 bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold rounded-xl shadow flex items-center gap-1.5 transition-all">
                             <i class="fa-solid fa-image"></i> Captura Drive SAP
                         </button>
@@ -387,7 +397,7 @@
                             <p class="text-xs text-slate-400">Escaneá etiquetas, subí captura del Drive de Equipos (HDE) o pegá series.</p>
                         </div>
                         <button type="button" onclick="triggerDriveEquipmentsScreenshot()" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-xl shadow flex items-center gap-1.5 transition-all">
-                            <i class="fa-solid fa-image"></i> Captura Drive Equipos
+                            <i class="fa-solid fa-image"></i> Captura Drive Equipos (HDE)
                         </button>
                         <input type="file" id="drive-eq-screenshot-input" accept="image/*" multiple class="hidden" onchange="handleDriveEquipmentsScreenshotSelected(event)">
                     </div>
@@ -405,9 +415,13 @@
                             </button>
                         </div>
                         <select id="repo-equip-model" class="sm:col-span-3 bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-2.5 text-xs text-white font-semibold outline-none">
-                            <option value="Módem">Módem</option>
+                            <option value="Módem 3.0">Módem 3.0</option>
+                            <option value="Módem 3.1">Módem 3.1</option>
                             <option value="ONT">ONT</option>
-                            <option value="Deco">Deco</option>
+                            <option value="FLOW ANDROID">FLOW ANDROID</option>
+                            <option value="FLOW BOX">FLOW BOX</option>
+                            <option value="DECO HD">DECO HD</option>
+                            <option value="DECO DCT700">DECO DCT700</option>
                             <option value="Extensor">Extensor</option>
                         </select>
                         <button type="button" onclick="addSingleEquipmentRepo()" class="sm:col-span-3 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-xl py-2.5 transition-all">
@@ -828,11 +842,11 @@
                             <span class="text-xs font-bold text-cyan-300 flex items-center gap-1.5">
                                 <i class="fa-solid fa-scale-balanced"></i> Reporte Real SAP vs. Conteo Físico Camioneta
                             </span>
-                            <p id="realsap-last-sync-label" class="text-[11px] text-slate-400 mt-0.5">Subí una captura del Drive SAP en "Reposición -> Captura Drive SAP" para contrastar diferencias.</p>
+                            <p id="realsap-last-sync-label" class="text-[11px] text-slate-400 mt-0.5">Subí una captura de tu planilla Drive SAP para contrastar automáticamente contra el stock físico de tu móvil.</p>
                         </div>
                         <div class="flex flex-wrap gap-1.5">
-                            <button type="button" onclick="triggerDriveMaterialsScreenshot()" class="px-3 py-1.5 bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold rounded-lg shadow">
-                                <i class="fa-solid fa-image mr-1"></i> Captura Drive
+                            <button type="button" onclick="triggerDriveRealSapCompareScreenshot()" class="px-3 py-1.5 bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold rounded-lg shadow">
+                                <i class="fa-solid fa-scale-balanced mr-1"></i> Comparar vs. Captura Drive SAP
                             </button>
                             <button type="button" onclick="exportRealSapToExcel('download')" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-emerald-300 text-xs font-semibold rounded-lg border border-slate-700">
                                 <i class="fa-solid fa-file-excel mr-1"></i> Excel
@@ -1041,6 +1055,13 @@
                 <label for="modal-ot-number" class="text-xs font-bold text-slate-300">Número de Orden de Trabajo (OT):</label>
                 <input type="text" id="modal-ot-number" oninput="checkDuplicateOTWarning()" placeholder="Ej: 07004972" class="bg-slate-900 border border-slate-700 focus:border-blue-500 rounded-xl px-3.5 py-2 text-sm font-mono font-bold text-blue-400 outline-none sm:w-48 text-center">
             </div>
+            <div id="modal-ot-stock-error-alert" class="hidden bg-rose-950/95 border border-rose-500/60 rounded-xl p-3.5 flex items-start gap-2.5 text-xs text-rose-200">
+                <i class="fa-solid fa-circle-xmark text-rose-400 text-base mt-0.5 shrink-0"></i>
+                <div class="space-y-1">
+                    <p class="font-bold text-rose-300">No se puede generar el consumo por falta de stock en el móvil:</p>
+                    <ul id="modal-ot-stock-error-list" class="list-disc pl-4 text-[11px] text-rose-100 space-y-0.5"></ul>
+                </div>
+            </div>
             <div id="modal-ot-duplicate-alert" class="hidden bg-amber-950/90 border border-amber-500/50 rounded-xl p-3 flex items-start gap-2.5 text-xs text-amber-200">
                 <i class="fa-solid fa-triangle-exclamation text-amber-400 text-sm mt-0.5 shrink-0"></i>
                 <div>
@@ -1102,19 +1123,19 @@
         <div class="bg-slate-900 border border-cyan-500/40 rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-4 my-auto max-h-[90vh] overflow-y-auto">
             <div class="flex items-center justify-between border-b border-slate-800 pb-3">
                 <div>
-                    <h3 class="text-base font-bold text-white flex items-center gap-2">
-                        <i class="fa-solid fa-table-list text-cyan-400"></i> Lectura Captura Drive - Materiales SAP
+                    <h3 id="drive-mat-modal-title" class="text-base font-bold text-white flex items-center gap-2">
+                        <i class="fa-solid fa-table-list text-cyan-400"></i> Lectura Captura - Materiales SAP
                     </h3>
-                    <p class="text-xs text-slate-400">Revisá los códigos SAP y cantidades detectadas antes de aplicar.</p>
+                    <p id="drive-mat-modal-subtitle" class="text-xs text-slate-400">Revisá los códigos SAP y cantidades detectadas antes de confirmar.</p>
                 </div>
                 <button type="button" onclick="closeDriveMatVerifyModal()" class="text-slate-400 hover:text-white p-1">
                     <i class="fa-solid fa-xmark text-lg"></i>
                 </button>
             </div>
 
-            <div class="bg-cyan-950/40 border border-cyan-500/30 rounded-xl p-3 text-xs text-cyan-200 flex items-start gap-2.5">
+            <div id="drive-mat-mode-hint-box" class="bg-cyan-950/40 border border-cyan-500/30 rounded-xl p-3 text-xs text-cyan-200 flex items-start gap-2.5">
                 <i class="fa-solid fa-circle-info text-cyan-400 mt-0.5 shrink-0"></i>
-                <p>Si elegís <strong>"Actualizar Stock SAP"</strong>, todo material que <strong>no</strong> figure en esta lista quedará en <strong>0</strong> en Stock SAP, mientras que tu <strong>Stock Actual (físico)</strong> se mantiene intacto.</p>
+                <p id="drive-mat-mode-hint-text">Revisá las cantidades leídas de la captura antes de confirmar.</p>
             </div>
 
             <div id="drive-mat-detected-list" class="space-y-2 max-h-60 overflow-y-auto pr-1"></div>
@@ -1131,11 +1152,11 @@
                 <button type="button" onclick="closeDriveMatVerifyModal()" class="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold rounded-xl">
                     Cancelar
                 </button>
-                <button type="button" onclick="applyDriveMaterialsToRepoQueue()" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-xl shadow flex items-center gap-1.5">
-                    <i class="fa-solid fa-dolly"></i> Sumar a Reposición Pañol
+                <button type="button" id="drive-mat-btn-repo" onclick="applyDriveMaterialsToRepoQueue()" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-xl shadow flex items-center gap-1.5">
+                    <i class="fa-solid fa-dolly"></i> Sumar a Cola de Reposición
                 </button>
-                <button type="button" onclick="applyDriveMaterialsAsStockSap()" class="px-4 py-2.5 bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold rounded-xl shadow flex items-center gap-1.5">
-                    <i class="fa-solid fa-scale-balanced"></i> Actualizar Stock SAP (Resto = 0)
+                <button type="button" id="drive-mat-btn-sap-compare" onclick="applyDriveMaterialsAsStockSap()" class="px-4 py-2.5 bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold rounded-xl shadow flex items-center gap-1.5">
+                    <i class="fa-solid fa-scale-balanced"></i> Confirmar y Comparar vs. Físico
                 </button>
             </div>
         </div>
@@ -1151,7 +1172,7 @@
                     <h3 class="text-base font-bold text-white flex items-center gap-2">
                         <i class="fa-solid fa-router text-emerald-400"></i> Lectura Captura Drive - Equipos Serializados
                     </h3>
-                    <p class="text-xs text-slate-400">Revisá las Series/MACs y modelos detectados antes de ingresarlos al móvil.</p>
+                    <p class="text-xs text-slate-400">Verificá o cambiá el tipo de equipo (Módem 3.0/3.1, ONT, Decos, Extensor) en cada fila antes de ingresar.</p>
                 </div>
                 <button type="button" onclick="closeDriveEqVerifyModal()" class="text-slate-400 hover:text-white p-1">
                     <i class="fa-solid fa-xmark text-lg"></i>
@@ -1163,9 +1184,13 @@
             <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 pt-2 border-t border-slate-800">
                 <input type="text" id="drive-eq-add-serial" placeholder="Serie / MAC..." class="sm:col-span-6 bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl px-3 py-2 text-xs text-white font-mono uppercase outline-none">
                 <select id="drive-eq-add-model" class="sm:col-span-3 bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-2 text-xs font-bold text-white outline-none">
-                    <option value="Módem">Módem</option>
+                    <option value="Módem 3.0">Módem 3.0</option>
+                    <option value="Módem 3.1">Módem 3.1</option>
                     <option value="ONT">ONT</option>
-                    <option value="Deco">Deco</option>
+                    <option value="FLOW ANDROID">FLOW ANDROID</option>
+                    <option value="FLOW BOX">FLOW BOX</option>
+                    <option value="DECO HD">DECO HD</option>
+                    <option value="DECO DCT700">DECO DCT700</option>
                     <option value="Extensor">Extensor</option>
                 </select>
                 <button type="button" onclick="addManualItemToDriveEqSession()" class="sm:col-span-3 bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-slate-700 font-bold text-xs rounded-xl py-2">
@@ -2757,8 +2782,16 @@ Responde ÚNICAMENTE con un objeto JSON válido con esta estructura exacta:
         // =========================================================
         let driveMatSessionItems = [];
         let driveEqSessionItems = [];
+        let driveMatCapturePurpose = 'REPO'; // 'REPO' (Reposición Pañol) | 'SAP_COMPARE' (Reporte Real SAP)
 
         function triggerDriveMaterialsScreenshot() {
+            driveMatCapturePurpose = 'REPO';
+            const inp = document.getElementById('drive-mat-screenshot-input');
+            if (inp) { inp.value = ''; inp.click(); }
+        }
+
+        function triggerDriveRealSapCompareScreenshot() {
+            driveMatCapturePurpose = 'SAP_COMPARE';
             const inp = document.getElementById('drive-mat-screenshot-input');
             if (inp) { inp.value = ''; inp.click(); }
         }
@@ -2773,6 +2806,9 @@ Responde ÚNICAMENTE con un objeto JSON válido con esta estructura exacta:
             if (files.length === 0) return;
             const banner = document.getElementById('drive-mat-processing-banner');
             if (banner) banner.classList.remove('hidden');
+            showToast(driveMatCapturePurpose === 'SAP_COMPARE'
+                ? 'Leyendo captura Drive SAP para comparar contra tu móvil...'
+                : 'Leyendo captura de Reposición Pañol...', 'info');
 
             const dataUrls = [];
             for (const f of files) dataUrls.push(await fileToCompressedDataUrl(f));
@@ -2811,6 +2847,32 @@ Responde ÚNICAMENTE con JSON válido:
 
             if (banner) banner.classList.add('hidden');
             driveMatSessionItems = detected;
+
+            const isSapCompare = driveMatCapturePurpose === 'SAP_COMPARE';
+            const titleEl = document.getElementById('drive-mat-modal-title');
+            const subEl = document.getElementById('drive-mat-modal-subtitle');
+            const hintEl = document.getElementById('drive-mat-mode-hint-text');
+            const btnRepo = document.getElementById('drive-mat-btn-repo');
+            const btnSap = document.getElementById('drive-mat-btn-sap-compare');
+
+            if (titleEl) {
+                titleEl.innerHTML = isSapCompare
+                    ? '<i class="fa-solid fa-scale-balanced text-cyan-400"></i> Comparar Drive SAP vs. Stock Físico'
+                    : '<i class="fa-solid fa-dolly text-emerald-400"></i> Cargar Reposición desde Captura Pañol';
+            }
+            if (subEl) {
+                subEl.textContent = isSapCompare
+                    ? 'Verificá lo que figura en SAP para contrastarlo contra el inventario físico de tu camioneta.'
+                    : 'Verificá los materiales entregados por Pañol antes de sumarlos a tu cola de ingreso.';
+            }
+            if (hintEl) {
+                hintEl.innerHTML = isSapCompare
+                    ? 'Al confirmar, se actualizará la columna <strong>Stock SAP</strong> (los ítems ausentes quedarán en 0 en SAP) sin modificar tu Stock Físico.'
+                    : 'Al confirmar, estos materiales se agregarán a tu <strong>Cola de Reposición</strong> para sumarlos a tu camioneta.';
+            }
+            if (btnRepo) btnRepo.classList.toggle('hidden', isSapCompare);
+            if (btnSap) btnSap.classList.toggle('hidden', !isSapCompare);
+
             renderDriveMatDetectedList();
             document.getElementById('drive-mat-verify-modal').classList.remove('hidden');
         }
@@ -2892,16 +2954,37 @@ Responde ÚNICAMENTE con JSON válido:
 
             if (apiKey) {
                 const prompt = `Analiza estas capturas de pantalla del Drive de Equipos (HDE MDQ) asignados al técnico.
-Extrae todas las Series o MACs de módems, ONTs, decos o extensores.
+Extrae todas las Series o MACs de equipos y clasifica el "model" mirando la descripción o columna de tipo de equipo en la fila usando EXCLUSIVAMENTE uno de estos valores exactos:
+- "FLOW ANDROID" (si dice Flow Android, Android TV, Skyworth, Kaon, ZTE B866, etc.)
+- "FLOW BOX" (si dice Flow Box, Arris VIP, Sagemcom Flow Box, etc.)
+- "DECO HD" (si dice Deco HD, Pace HD, Motorola HD, etc.)
+- "DECO DCT700" (si dice DCT700, DCT 700, Deco digital básico, etc.)
+- "ONT" (si dice ONT, Huawei HG, ZTE F660/F670, Fiberhome, Nokia)
+- "Extensor" (si dice Extensor, Mesh, WiFi Extender)
+- "Módem 3.1" (si dice DOCSIS 3.1, D3.1, Sagemcom 3890/3896, Technicolor CGA4233, Arris TG3442, etc.)
+- "Módem 3.0" (si dice DOCSIS 3.0, D3.0, Cablemodem 3.0, Sagemcom 3284/3686, Arris TG862/TG1672, Technicolor TC7110/7200, Hitron, o cablemodem estándar)
+
 Responde ÚNICAMENTE con JSON válido:
-{"equipments":[{"serial":"SERIE_O_MAC_EN_MAYUSCULAS","model":"Módem"}]}`;
+{"equipments":[{"serial":"SERIE_O_MAC_EN_MAYUSCULAS","model":"Módem 3.0"}]}`;
 
                 const res = await callGeminiVisionJSON(apiKey, dataUrls, prompt);
                 if (res && Array.isArray(res.equipments)) {
                     res.equipments.forEach(eq => {
                         const ser = String(eq.serial || '').trim().toUpperCase();
                         if (ser.length >= 5) {
-                            detected.push({ serial: ser, model: eq.model || 'Módem' });
+                            const allowed = ['Módem 3.0', 'Módem 3.1', 'ONT', 'FLOW ANDROID', 'FLOW BOX', 'DECO HD', 'DECO DCT700', 'Extensor'];
+                            const rawM = String(eq.model || '').trim();
+                            let normModel = 'Módem 3.0';
+                            if (allowed.includes(rawM)) normModel = rawM;
+                            else if (/3\.1|d31|3890|3896|4233|3442/i.test(rawM)) normModel = 'Módem 3.1';
+                            else if (/dct\s*700/i.test(rawM)) normModel = 'DECO DCT700';
+                            else if (/android/i.test(rawM)) normModel = 'FLOW ANDROID';
+                            else if (/flow\s*box|box/i.test(rawM)) normModel = 'FLOW BOX';
+                            else if (/deco\s*hd|\bhd\b/i.test(rawM)) normModel = 'DECO HD';
+                            else if (/deco|flow|stb/i.test(rawM)) normModel = 'FLOW ANDROID';
+                            else if (/ont|fibra|ftth/i.test(rawM)) normModel = 'ONT';
+                            else if (/exten|mesh/i.test(rawM)) normModel = 'Extensor';
+                            detected.push({ serial: ser, model: normModel });
                         }
                     });
                 }
@@ -2920,12 +3003,15 @@ Responde ÚNICAMENTE con JSON válido:
                 box.innerHTML = `<p class="text-xs text-slate-500 text-center py-4">No se detectaron series automáticamente. Agregalas manualmente abajo.</p>`;
                 return;
             }
+            const modelOptions = ['Módem 3.0', 'Módem 3.1', 'ONT', 'FLOW ANDROID', 'FLOW BOX', 'DECO HD', 'DECO DCT700', 'Extensor'];
             box.innerHTML = driveEqSessionItems.map((it, idx) => `
                 <div class="flex items-center justify-between gap-2 bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs">
-                    <span class="font-mono font-bold text-emerald-400">${it.serial}</span>
-                    <div class="flex items-center gap-2">
-                        <span class="text-slate-300">${it.model}</span>
-                        <button type="button" onclick="driveEqSessionItems.splice(${idx},1);renderDriveEqDetectedList();" class="text-rose-400"><i class="fa-solid fa-trash"></i></button>
+                    <span class="font-mono font-bold text-emerald-400 truncate">${it.serial}</span>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <select onchange="driveEqSessionItems[${idx}].model=this.value" class="bg-slate-900 border border-slate-700 focus:border-emerald-500 rounded-lg px-2 py-1 text-xs font-bold text-white outline-none">
+                            ${modelOptions.map(opt => `<option value="${opt}" ${it.model === opt ? 'selected' : ''}>${opt}</option>`).join('')}
+                        </select>
+                        <button type="button" onclick="driveEqSessionItems.splice(${idx},1);renderDriveEqDetectedList();" class="text-rose-400 hover:text-rose-300 px-1"><i class="fa-solid fa-trash"></i></button>
                     </div>
                 </div>
             `).join('');
@@ -2933,7 +3019,7 @@ Responde ÚNICAMENTE con JSON válido:
 
         function addManualItemToDriveEqSession() {
             const serial = (document.getElementById('drive-eq-add-serial')?.value || '').trim().toUpperCase();
-            const model = document.getElementById('drive-eq-add-model')?.value || 'Módem';
+            const model = document.getElementById('drive-eq-add-model')?.value || 'Módem 3.0';
             if (!serial) return;
             driveEqSessionItems.push({ serial, model });
             document.getElementById('drive-eq-add-serial').value = '';
@@ -3716,7 +3802,7 @@ Responde ÚNICAMENTE con JSON válido:
 
         async function addSingleEquipmentRepo() {
             const serial = (document.getElementById('repo-equip-serial')?.value || '').trim().toUpperCase();
-            const model = document.getElementById('repo-equip-model')?.value || 'Módem';
+            const model = document.getElementById('repo-equip-model')?.value || 'Módem 3.0';
             if (!serial) return;
             await dbPut('equipments', {
                 serial,
@@ -3739,7 +3825,7 @@ Responde ÚNICAMENTE con JSON válido:
 
         async function addBulkEquipmentRepo() {
             const raw = document.getElementById('repo-equip-bulk')?.value || '';
-            const model = document.getElementById('repo-equip-model')?.value || 'Módem';
+            const model = document.getElementById('repo-equip-model')?.value || 'Módem 3.0';
             const lines = raw.split(/\r?\n/).map(s => s.trim().toUpperCase()).filter(Boolean);
             if (lines.length === 0) return;
             for (const serial of lines) {
@@ -4385,6 +4471,8 @@ Responde ÚNICAMENTE con JSON válido:
             currentOTBatchIndex = 0;
             sessionOTMaterials = [];
             sessionOTEquipments = [];
+            const errBox = document.getElementById('modal-ot-stock-error-alert');
+            if (errBox) errBox.classList.add('hidden');
             const stepBadge = document.getElementById('ot-queue-step-badge');
             const skipBtn = document.getElementById('ot-skip-queue-btn');
             const confirmTxt = document.getElementById('ot-confirm-process-btn-text');
@@ -4432,38 +4520,112 @@ Responde ÚNICAMENTE con JSON válido:
         function renderSessionOTLists() {
             const mBox = document.getElementById('modal-ot-materials-list');
             const eBox = document.getElementById('modal-ot-equipments-list');
+            const errBox = document.getElementById('modal-ot-stock-error-alert');
+            if (errBox) errBox.classList.add('hidden');
+
             if (mBox) {
                 mBox.innerHTML = sessionOTMaterials.length === 0
                     ? `<p class="text-xs text-slate-500">Sin materiales cargados.</p>`
-                    : sessionOTMaterials.map((m, i) => `
-                        <div class="flex items-center justify-between bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs">
-                            <span><strong class="text-blue-400">${m.sap}</strong> ${m.desc}</span>
-                            <div class="flex items-center gap-2">
+                    : sessionOTMaterials.map((m, i) => {
+                        const inv = cachedMaterials.find(x => x.sap === m.sap);
+                        const avail = inv ? Number(inv.stock || 0) : 0;
+                        const enough = avail >= Number(m.qty || 0);
+                        return `
+                        <div class="flex items-center justify-between bg-slate-950 border ${enough ? 'border-slate-800' : 'border-rose-500/50'} rounded-lg px-3 py-2 text-xs">
+                            <div class="min-w-0 pr-2">
+                                <strong class="text-blue-400">${m.sap}</strong> <span class="text-slate-200">${m.desc}</span>
+                                <span class="ml-1.5 text-[11px] font-bold ${enough ? 'text-emerald-400' : 'text-rose-400'}">(Disp: ${avail})</span>
+                            </div>
+                            <div class="flex items-center gap-2 shrink-0">
                                 <span class="font-bold text-white">x${m.qty}</span>
                                 <button type="button" onclick="sessionOTMaterials.splice(${i},1);renderSessionOTLists();" class="text-rose-400"><i class="fa-solid fa-trash"></i></button>
                             </div>
                         </div>
-                    `).join('');
+                    `;
+                    }).join('');
             }
             if (eBox) {
                 eBox.innerHTML = sessionOTEquipments.length === 0
                     ? `<p class="text-xs text-slate-500">Sin equipos serializados cargados.</p>`
-                    : sessionOTEquipments.map((e, i) => `
-                        <div class="flex items-center justify-between bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs">
-                            <span class="font-mono font-bold text-emerald-400">[${e.type}] ${e.serial}</span>
+                    : sessionOTEquipments.map((e, i) => {
+                        const inStock = e.type === 'C'
+                            ? cachedEquipments.some(eq => eq.serial === e.serial && eq.status === 'DISPONIBLE')
+                            : true;
+                        const statusTag = e.type === 'C'
+                            ? (inStock
+                                ? `<span class="ml-1.5 text-[10px] text-emerald-400 font-bold">(En móvil ✓)</span>`
+                                : `<span class="ml-1.5 text-[10px] text-rose-400 font-bold">(Sin stock en móvil ✕)</span>`)
+                            : `<span class="ml-1.5 text-[10px] text-amber-300 font-bold">(Retiro domicilio)</span>`;
+                        return `
+                        <div class="flex items-center justify-between bg-slate-950 border ${inStock ? 'border-slate-800' : 'border-rose-500/50'} rounded-lg px-3 py-2 text-xs">
+                            <div>
+                                <span class="font-mono font-bold ${e.type === 'C' ? 'text-emerald-400' : 'text-amber-400'}">[${e.type}] ${e.serial}</span>
+                                ${statusTag}
+                            </div>
                             <button type="button" onclick="sessionOTEquipments.splice(${i},1);renderSessionOTLists();" class="text-rose-400"><i class="fa-solid fa-trash"></i></button>
                         </div>
-                    `).join('');
+                    `;
+                    }).join('');
             }
         }
 
         async function confirmAndProcessOT() {
-            const ot = (document.getElementById('modal-ot-number')?.value || '').trim() || 'SIN-OT';
+            const ot = (document.getElementById('modal-ot-number')?.value || '').trim();
+            if (!ot) {
+                showToast('Ingresá el Número de Orden de Trabajo (OT) antes de confirmar.', 'warning');
+                return;
+            }
+            if (sessionOTMaterials.length === 0 && sessionOTEquipments.length === 0) {
+                showToast('No hay materiales ni equipos cargados para descargar en esta OT.', 'warning');
+                return;
+            }
+
+            // 1. VALIDACIÓN ESTRICTA DE STOCK DISPONIBLE ANTES DE DESCONTAR NADA
+            const missingErrors = [];
+            const neededBySap = {};
+            sessionOTMaterials.forEach(item => {
+                neededBySap[item.sap] = (neededBySap[item.sap] || 0) + Number(item.qty || 0);
+            });
+
+            Object.entries(neededBySap).forEach(([sap, reqQty]) => {
+                const mat = cachedMaterials.find(m => m.sap === sap);
+                const avail = mat ? Number(mat.stock || 0) : 0;
+                const desc = mat ? mat.desc : sap;
+                if (!mat || avail < reqQty) {
+                    missingErrors.push(`Material SAP ${sap} (${desc}): tenés ${avail} en stock y la OT consume ${reqQty}.`);
+                }
+            });
+
+            sessionOTEquipments.forEach(eqItem => {
+                if (eqItem.type === 'C') {
+                    const foundEq = cachedEquipments.find(e => e.serial === eqItem.serial && e.status === 'DISPONIBLE');
+                    if (!foundEq) {
+                        missingErrors.push(`Equipo [C] ${eqItem.serial}: no figura disponible en el inventario del móvil.`);
+                    }
+                }
+            });
+
+            const errBox = document.getElementById('modal-ot-stock-error-alert');
+            const errList = document.getElementById('modal-ot-stock-error-list');
+            if (missingErrors.length > 0) {
+                if (errList) {
+                    errList.innerHTML = missingErrors.map(msg => `<li>${msg}</li>`).join('');
+                }
+                if (errBox) {
+                    errBox.classList.remove('hidden');
+                    errBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }
+                showToast('Consumo bloqueado: faltan materiales o equipos en el stock del móvil.', 'error');
+                return;
+            }
+            if (errBox) errBox.classList.add('hidden');
+
+            // 2. DESCUENTO REAL DE STOCK Y REGISTRO DE MOVIMIENTOS
             const nowISO = new Date().toISOString();
-            for (const item of sessionOTMaterials) {
-                const mat = cachedMaterials.find(m => m.sap === item.sap);
+            for (const [sap, reqQty] of Object.entries(neededBySap)) {
+                const mat = cachedMaterials.find(m => m.sap === sap);
                 if (mat) {
-                    mat.stock = Math.max(0, Number(mat.stock || 0) - Number(item.qty || 0));
+                    mat.stock = Math.max(0, Number(mat.stock || 0) - reqQty);
                     await dbPut('materials', mat);
                     await dbPut('movements', {
                         dateISO: nowISO,
@@ -4471,7 +4633,7 @@ Responde ÚNICAMENTE con JSON válido:
                         type: 'CONSUMO_OT',
                         code: mat.sap,
                         detail: mat.desc,
-                        qty: item.qty
+                        qty: reqQty
                     });
                 }
             }
