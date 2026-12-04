@@ -4377,81 +4377,75 @@ Responde ÚNICAMENTE con JSON válido:
             cachedMaterials.forEach(m => {
                 const calc = calculateOrderQuantity(m.sap, m.stock, m.ideal);
                 if (calc.orderQty > 0) {
-                    rows.push([m.sap, m.desc, m.stock, m.ideal, calc.orderQty, calc.note]);
+                    rows.push([m.sap, m.desc, calc.note]);
                 }
             });
             return rows;
         }
+        function getPedidoSolicitanteMeta() {
+            const legajo = activeLicenseProfile && activeLicenseProfile.legajo ? activeLicenseProfile.legajo : 'SIN_LEGAJO';
+            const almacen = currentAlmacenCode || (activeLicenseProfile && activeLicenseProfile.almacen) || 'NNN';
+            const patente = (activeLicenseProfile && activeLicenseProfile.patente && activeLicenseProfile.patente !== 'ADMIN')
+                ? activeLicenseProfile.patente
+                : (OFFICIAL_ALMACEN_PATENTES[almacen] || 'SIN_PATENTE');
+            return { legajo, almacen, patente };
+        }
         function exportPedidoToExcel(mode) {
-            const headers = ['SAP', 'Material', 'Actual', 'Ideal', 'A_Pedir_Unidades_Mts', 'Detalle_Pedido'];
-            handleExcelOrMail(`Pedido_Panol_${currentAlmacenCode}.csv`, 'Pedido de Materiales Pañol', headers, getPedidoRows(), mode);
+            const meta = getPedidoSolicitanteMeta();
+            const headers = ['Codigo_SAP', 'Detalle_Material', 'Cantidad_A_Pedir'];
+            const filename = `Pedido_Deposito_${meta.almacen}_${meta.legajo}.csv`;
+            const title = `Pedido al Depósito - Almacén ${meta.almacen} | Legajo ${meta.legajo} | Patente ${meta.patente}`;
+            downloadCsvFile(filename, headers, getPedidoRows());
+            if (mode === 'mail') {
+                const body = `${title}\n\n` +
+                    `• Legajo Técnico: ${meta.legajo}\n` +
+                    `• Almacén: ${meta.almacen}\n` +
+                    `• Patente Móvil: ${meta.patente}\n\n` +
+                    `Detalle solicitado (SAP | Material | Cantidad):\n` +
+                    getPedidoRows().map(r => `• [${r[0]}] ${r[1]} -> ${r[2]}`).join('\n');
+                window.location.href = `mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(body.slice(0, 3500))}`;
+            } else {
+                showToast(`Excel ${filename} descargado.`, 'success');
+            }
         }
         function exportPedidoToPdf(mode) {
-            const headers = ['SAP', 'Material', 'Act', 'Ideal', 'Pedir', 'Detalle'];
-            generateAndSharePdf(`Pedido_Panol_${currentAlmacenCode}.pdf`, 'Pedido de Materiales Pañol', headers, getPedidoRows(), mode);
-        }
+            const meta = getPedidoSolicitanteMeta();
+            const headers = ['Código SAP', 'Detalle del Material', 'Cantidad a Pedir'];
+            const rows = getPedidoRows();
+            const filename = `Pedido_Deposito_${meta.almacen}_${meta.legajo}.pdf`;
+            const headerLine = `Almacén: ${meta.almacen}  |  Legajo: ${meta.legajo}  |  Patente: ${meta.patente}`;
 
-        function getRealSapRows() {
-            const rows = [];
-            cachedMaterials.forEach(m => {
-                const phys = Number(m.stock || 0);
-                const sapS = Number(m.sapStock || 0);
-                const diff = phys - sapS;
-                if (realSapFilterMode === 'DIFF' && diff === 0) return;
-                rows.push([m.sap, m.desc, phys, sapS, diff]);
-            });
-            return rows;
-        }
-        function exportRealSapToExcel(mode) {
-            const headers = ['SAP', 'Material', 'Fisico_Movil', 'Real_SAP_Drive', 'Diferencia'];
-            handleExcelOrMail(`Reporte_Real_SAP_${currentAlmacenCode}.csv`, 'Reporte Real SAP vs Físico', headers, getRealSapRows(), mode);
-        }
-        function exportRealSapToPdf(mode) {
-            const headers = ['SAP', 'Material', 'Físico', 'Real SAP', 'Dif'];
-            generateAndSharePdf(`Reporte_Real_SAP_${currentAlmacenCode}.pdf`, 'Reporte Real SAP vs Físico', headers, getRealSapRows(), mode);
-        }
-
-        function exportEppRequestExcel(reqCode, mode) {
-            const req = cachedEppRequests.find(r => r.reqCode === reqCode);
-            if (!req) return;
-            const headers = ['Solicitud', 'Almacen', 'Motivo', 'Codigo', 'Descripcion', 'Cantidad', 'Obs', 'Autorizado_Por', 'Legajo_Sup', 'PIN_Validacion', 'Fecha_Auth'];
-            const rows = req.items.map(i => [req.reqCode, req.almacen, req.motivo, i.code, i.desc, i.qty, i.obs || '', req.supName, req.supLegajo, req.authCode, req.authorizedAt]);
-            handleExcelOrMail(`Pedido_EPP_${req.reqCode}.csv`, `Pedido Autorizado EPP/Herramientas (${req.reqCode})`, headers, rows, mode);
-        }
-        function exportEppRequestPdf(reqCode, mode) {
-            const req = cachedEppRequests.find(r => r.reqCode === reqCode);
-            if (!req) return;
-            const headers = ['Código', 'Herramienta / EPP', 'Cant', 'Obs', 'Autorización'];
-            const rows = req.items.map(i => [i.code, i.desc, i.qty, i.obs || '-', `OK ${req.supName} (${req.supLegajo}) PIN:${req.authCode}`]);
-            const summary = `✅ PEDIDO AUTORIZADO HERRAMIENTAS/EPP (${req.reqCode})\nAlmacén: ${req.almacen} | Motivo: ${req.motivo}\nAutorizado por: ${req.supName} (${req.supLegajo}) - Cód: ${req.authCode} (${req.authorizedAt})\n\n` +
-                req.items.map(i => `• x${i.qty} [${i.code}] ${i.desc}`).join('\n');
-            generateAndSharePdf(`Pedido_EPP_${req.reqCode}.pdf`, `Pedido Autorizado EPP (${req.reqCode})`, headers, rows, mode, summary);
-        }
-
-        // =========================================================
-        // 9. MODALES SECUNDARIOS Y CARGA MANUAL DE OT
-        // =========================================================
-        let sessionOTMaterials = [];
-        let sessionOTEquipments = [];
-        let selectedFallaSerial = '';
-
-        function checkDuplicateOTWarning() {
-            const ot = (document.getElementById('modal-ot-number')?.value || '').trim();
-            const alertBox = document.getElementById('modal-ot-duplicate-alert');
-            const detailsEl = document.getElementById('modal-ot-duplicate-details');
-            if (!alertBox || !detailsEl) return;
-
-            if (!ot) {
-                alertBox.classList.add('hidden');
-                return;
+            if (window.jspdf && window.jspdf.jsPDF) {
+                const doc = new window.jspdf.jsPDF();
+                doc.setFontSize(13);
+                doc.text(`Pedido de Materiales al Depósito`, 14, 15);
+                doc.setFontSize(10);
+                doc.text(headerLine, 14, 22);
+                doc.setFontSize(8.5);
+                doc.text(`Fecha: ${new Date().toLocaleString('es-AR')}`, 14, 28);
+                if (typeof doc.autoTable === 'function') {
+                    doc.autoTable({
+                        startY: 33,
+                        head: [headers],
+                        body: rows,
+                        styles: { fontSize: 8.5 }
+                    });
+                }
+                doc.save(filename);
             }
-            const existingMoves = cachedMovements.filter(m => String(m.ot || '').trim() === ot && (m.type === 'CONSUMO_OT' || m.type === 'RETIRO_OT'));
-            if (existingMoves.length > 0) {
-                const lastDate = new Date(existingMoves[existingMoves.length - 1].dateISO).toLocaleString('es-AR');
-                detailsEl.textContent = `Registrada el ${lastDate} (${existingMoves.length} ítems descargados). Verificá si no es una captura repetida antes de confirmar.`;
-                alertBox.classList.remove('hidden');
+
+            const summary = `📦 *PEDIDO DE MATERIALES AL DEPÓSITO*\n` +
+                `• *Almacén:* ${meta.almacen}\n` +
+                `• *Legajo:* ${meta.legajo}\n` +
+                `• *Patente:* ${meta.patente}\n\n` +
+                rows.map(r => `• *${r[0]}* | ${r[1]} — *${r[2]}*`).join('\n');
+
+            if (mode === 'whatsapp') {
+                window.open(`https://wa.me/?text=${encodeURIComponent(summary.slice(0, 3500))}`, '_blank');
+            } else if (mode === 'mail') {
+                window.location.href = `mailto:?subject=${encodeURIComponent(`Pedido Depósito - ${meta.almacen} (${meta.legajo})`)}&body=${encodeURIComponent(summary.slice(0, 3500))}`;
             } else {
-                alertBox.classList.add('hidden');
+                showToast(`PDF ${filename} descargado.`, 'success');
             }
         }
 
