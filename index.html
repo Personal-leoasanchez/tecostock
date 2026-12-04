@@ -249,7 +249,7 @@
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div class="sm:col-span-2 relative">
                         <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
-                        <input type="text" id="stock-search-input" oninput="loadStockUI()" placeholder="Buscar por código SAP (ej: 110100372) o descripción..." class="w-full bg-slate-950 border border-slate-800 focus:border-blue-500 rounded-xl pl-9 pr-4 py-2.5 text-xs text-white outline-none">
+                        <input type="text" id="stock-search-input" oninput="loadStockUI()" placeholder="Buscar por código SAP (ej: 10100030) o descripción..." class="w-full bg-slate-950 border border-slate-800 focus:border-blue-500 rounded-xl pl-9 pr-4 py-2.5 text-xs text-white outline-none">
                     </div>
                     <select id="stock-tech-filter" onchange="loadStockUI()" class="bg-slate-950 border border-slate-800 focus:border-blue-500 rounded-xl px-3.5 py-2.5 text-xs text-white outline-none font-semibold">
                         <option value="ALL">Todas las tecnologías</option>
@@ -341,7 +341,7 @@
                                     <i class="fa-solid fa-star text-amber-400 mr-1"></i> Favoritos (<span id="repo-fav-count">0</span>)
                                 </button>
                                 <button type="button" id="repo-filter-all" onclick="setRepoMaterialFilter('ALL')" class="px-2.5 py-1 rounded-md text-[11px] font-bold bg-blue-600/20 text-blue-300 border border-blue-500/40 transition-all">
-                                    Todos (<span id="repo-all-count">67</span>)
+                                    Todos (<span id="repo-all-count">0</span>)
                                 </button>
                             </div>
                             <button type="button" id="repo-toggle-fav-btn" onclick="toggleFavoriteFromRepoSelect()" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-[11px] font-bold text-amber-400 transition-all" title="Agregar o quitar este material de Favoritos">
@@ -915,17 +915,17 @@
                 Pegá el mensaje completo que te envió el técnico por WhatsApp (o ingresá el <strong class="text-white">N° de Solicitud</strong>). Al aprobar por sistema se envía directo a <strong class="text-emerald-400">Nacho (Depósito)</strong> y se genera el <strong class="text-amber-300">Código de Gestión</strong> para devolvérselo al técnico:
             </p>
             <div class="space-y-2">
-                <label class="block text-[10px] font-bold uppercase text-slate-400">Mensaje de WhatsApp del Técnico o N° Solicitud (Ej: EPP-S036-4821)</label>
-                <textarea id="super-auth-paste-input" rows="4" oninput="parseSupervisorIncomingMessage()" placeholder="Pegá aquí el mensaje que te mandó el técnico o escribí EPP-S036-XXXX..." class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl p-3 text-xs font-mono text-white outline-none"></textarea>
+                <label class="block text-[10px] font-bold uppercase text-slate-400">Mensaje de WhatsApp del Técnico o N° Solicitud (Ej: EPP-S001-4821)</label>
+                <textarea id="super-auth-paste-input" rows="4" oninput="parseSupervisorIncomingMessage()" placeholder="Pegá aquí el mensaje que te mandó el técnico o escribí EPP-S001-XXXX..." class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl p-3 text-xs font-mono text-white outline-none"></textarea>
             </div>
             <div class="grid grid-cols-2 gap-2">
                 <div>
                     <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">N° Solicitud Detectado</label>
-                    <input type="text" id="super-auth-req-input" oninput="updateSupervisorGeneratedCode()" placeholder="EPP-S036-XXXX" class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl px-3 py-2 text-xs font-mono font-bold text-blue-400 uppercase outline-none">
+                    <input type="text" id="super-auth-req-input" oninput="updateSupervisorGeneratedCode()" placeholder="EPP-S001-4821" class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl px-3 py-2 text-xs font-mono font-bold text-blue-400 uppercase outline-none">
                 </div>
                 <div>
                     <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Almacén / Técnico</label>
-                    <input type="text" id="super-auth-tech-input" placeholder="Ej: S036 (U607875)" class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl px-3 py-2 text-xs font-bold text-white outline-none">
+                    <input type="text" id="super-auth-tech-input" placeholder="Ej: S001 (U599643)" class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl px-3 py-2 text-xs font-bold text-white outline-none">
                 </div>
             </div>
             <div class="bg-slate-950 border border-emerald-500/30 rounded-xl p-4 space-y-3">
@@ -947,6 +947,68 @@
                     </button>
                     <button type="button" onclick="sendSupervisorAuthCodeWhatsApp()" class="px-3 py-1.5 bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold rounded-lg">
                         <i class="fa-brands fa-whatsapp mr-1"></i> Enviar Cód. Gestión al Técnico
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 1B: CÁMARA EN VIVO (FOTO OT Y ESCÁNER DE BARRAS)    -->
+    <!-- ========================================================= -->
+    <div id="camera-live-modal" class="fixed inset-0 bg-black/90 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-5 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <div>
+                    <h3 id="camera-modal-title" class="text-base font-bold text-white flex items-center gap-2">
+                        <i class="fa-solid fa-camera text-blue-500"></i> Cámara en Vivo
+                    </h3>
+                    <p id="camera-modal-hint" class="text-xs text-slate-400 mt-0.5">Enfocá con claridad antes de capturar.</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="button" id="camera-torch-btn" onclick="toggleScannerTorch()" class="hidden px-2.5 py-1.5 bg-amber-500/20 text-amber-300 border border-amber-500/40 rounded-lg text-xs font-bold" title="Linterna">
+                        <i class="fa-solid fa-bolt"></i>
+                    </button>
+                    <button type="button" onclick="closeLiveCameraModal()" class="text-slate-400 hover:text-white p-1">
+                        <i class="fa-solid fa-xmark text-lg"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div id="ot-video-wrapper" class="relative rounded-xl overflow-hidden bg-black aspect-video border border-slate-800">
+                <video id="live-camera-video" autoplay playsinline muted class="w-full h-full object-cover"></video>
+            </div>
+
+            <div id="barcode-reader-wrapper" class="hidden space-y-3">
+                <div onclick="refocusBarcodeCamera()" class="relative rounded-xl overflow-hidden bg-black aspect-video border border-emerald-500/40 cursor-pointer">
+                    <video id="barcode-live-video" autoplay playsinline muted class="w-full h-full object-cover"></video>
+                    <div class="absolute inset-x-6 top-1/2 -translate-y-1/2 h-0.5 bg-rose-500 shadow-[0_0_8px_#f43f5e]"></div>
+                </div>
+                <div id="barcode-detected-confirm-box" class="hidden bg-emerald-950/80 border border-emerald-500/50 rounded-xl p-3 flex items-center justify-between gap-2">
+                    <div>
+                        <span class="text-[10px] font-bold uppercase text-emerald-300">Código detectado:</span>
+                        <p id="barcode-detected-preview-text" class="text-sm font-mono font-black text-white">---</p>
+                    </div>
+                    <div class="flex gap-1.5">
+                        <button type="button" onclick="retryBarcodeScan()" class="px-2.5 py-1.5 bg-slate-800 text-slate-300 text-xs font-bold rounded-lg">Reintentar</button>
+                        <button type="button" onclick="acceptDetectedBarcode()" class="px-3 py-1.5 bg-emerald-600 text-white text-xs font-bold rounded-lg">Usar</button>
+                    </div>
+                </div>
+                <p id="barcode-file-protocol-warning" class="hidden text-xs text-amber-300 text-center">
+                    No se pudo abrir la cámara web. Tocá "Cámara Nativa" abajo para sacar foto a la etiqueta.
+                </p>
+            </div>
+
+            <div class="flex flex-wrap justify-between gap-2 pt-2 border-t border-slate-800">
+                <button type="button" onclick="triggerNativeCameraFallback()" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold rounded-xl border border-slate-700">
+                    <i class="fa-solid fa-mobile-screen mr-1"></i> Cámara Nativa
+                </button>
+                <div class="flex gap-2">
+                    <button type="button" onclick="closeLiveCameraModal()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold rounded-xl">
+                        Cerrar
+                    </button>
+                    <button type="button" id="camera-capture-btn" onclick="captureFromLiveCamera()" class="px-5 py-2 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded-xl shadow flex items-center gap-1.5">
+                        <i class="fa-solid fa-camera"></i> Capturar Foto
                     </button>
                 </div>
             </div>
@@ -1128,7 +1190,7 @@
     <div id="almacen-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
         <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4">
             <h3 class="text-sm font-bold text-white">Configurar Código de Almacén</h3>
-            <input type="text" id="almacen-code-input" value="NNN" placeholder="Ej: S036" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-sm font-bold text-white uppercase outline-none">
+            <input type="text" id="almacen-code-input" value="NNN" placeholder="Ej: S001" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-sm font-bold text-white uppercase outline-none">
             <div class="flex justify-end gap-2">
                 <button type="button" onclick="document.getElementById('almacen-modal').classList.add('hidden')" class="px-3.5 py-2 bg-slate-800 text-slate-300 text-xs font-bold rounded-xl">Cancelar</button>
                 <button type="button" onclick="saveAlmacenCode()" class="px-4 py-2 bg-blue-600 text-white text-xs font-bold rounded-xl">Guardar</button>
@@ -1183,7 +1245,7 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div class="space-y-1">
                         <label for="new-sap-code-input" class="text-xs font-bold text-slate-300">Código SAP (Obligatorio):</label>
-                        <input type="text" id="new-sap-code-input" inputmode="numeric" placeholder="Ej: 110100372" class="w-full bg-slate-950 border border-slate-700 focus:border-indigo-500 rounded-xl px-3.5 py-2.5 text-sm font-mono font-bold text-blue-400 outline-none">
+                        <input type="text" id="new-sap-code-input" inputmode="numeric" placeholder="Ej: 10100030" class="w-full bg-slate-950 border border-slate-700 focus:border-indigo-500 rounded-xl px-3.5 py-2.5 text-sm font-mono font-bold text-blue-400 outline-none">
                     </div>
                     <div class="space-y-1">
                         <label for="new-sap-tech-input" class="text-xs font-bold text-slate-300">Tecnología:</label>
@@ -1196,7 +1258,7 @@
 
                 <div class="space-y-1">
                     <label for="new-sap-desc-input" class="text-xs font-bold text-slate-300">Descripción del Material (Obligatorio):</label>
-                    <input type="text" id="new-sap-desc-input" placeholder="Ej: CTRL.REM.P/DECO ANDROID TV (FLOW) V3" class="w-full bg-slate-950 border border-slate-700 focus:border-indigo-500 rounded-xl px-3.5 py-2.5 text-xs font-semibold text-white uppercase outline-none">
+                    <input type="text" id="new-sap-desc-input" placeholder="Ej: CABLE RG-6 CON PORT NEGRO x 305" class="w-full bg-slate-950 border border-slate-700 focus:border-indigo-500 rounded-xl px-3.5 py-2.5 text-xs font-semibold text-white uppercase outline-none">
                 </div>
 
                 <div class="grid grid-cols-2 gap-3 pt-1">
@@ -1478,44 +1540,6 @@
     </div>
 
     <!-- ========================================================= -->
-    <!-- MODAL 8: PANEL SUPERVISOR AUTORIZAR HERRAMIENTAS / EPP    -->
-    <!-- ========================================================= -->
-    <div id="supervisor-auth-modal" class="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
-        <div class="bg-slate-900 border border-emerald-500/40 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
-            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
-                <div>
-                    <h3 class="text-base font-bold text-white flex items-center gap-2">
-                        <i class="fa-solid fa-file-signature text-emerald-400"></i> Autorización Supervisor EPP/Herr.
-                    </h3>
-                    <p id="super-auth-identity-label" class="text-xs text-emerald-300 font-semibold mt-0.5">Supervisor habilitado</p>
-                </div>
-                <button type="button" onclick="document.getElementById('supervisor-auth-modal').classList.add('hidden')" class="text-slate-400 hover:text-white p-1">
-                    <i class="fa-solid fa-xmark text-base"></i>
-                </button>
-            </div>
-            <p class="text-xs text-slate-300 leading-relaxed">
-                Ingresá el <strong class="text-white">Código de Solicitud</strong> que te envió el técnico para generar su <strong class="text-emerald-400">Código de Autorización</strong> único:
-            </p>
-            <div class="space-y-2">
-                <label class="block text-[10px] font-bold uppercase text-slate-400">Código de Solicitud del Técnico (Ej: EPP-S036-4821)</label>
-                <input type="text" id="super-auth-req-input" oninput="updateSupervisorGeneratedCode()" placeholder="EPP-S036-XXXX" class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl px-3.5 py-2.5 text-sm font-mono font-bold text-white uppercase outline-none">
-            </div>
-            <div class="bg-slate-950 border border-emerald-500/30 rounded-xl p-4 text-center space-y-2">
-                <p class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Código de Autorización (6 caracteres):</p>
-                <p id="super-auth-output-code" class="text-2xl font-mono font-black tracking-widest text-emerald-400">------</p>
-                <div class="flex justify-center gap-2 pt-1">
-                    <button type="button" onclick="copySupervisorAuthCode()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold rounded-lg border border-slate-700">
-                        <i class="fa-solid fa-copy mr-1"></i> Copiar
-                    </button>
-                    <button type="button" onclick="sendSupervisorAuthCodeWhatsApp()" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-lg">
-                        <i class="fa-brands fa-whatsapp mr-1"></i> Enviar al Técnico
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- ========================================================= -->
     <!-- MODAL 9: EDITOR LISTA DE HERRAMIENTAS Y EPP (CON SAP)     -->
     <!-- ========================================================= -->
     <div id="tools-catalog-editor-modal" class="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
@@ -1568,20 +1592,20 @@
                         <label for="license-legajo-input" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">
                             Tu Legajo
                         </label>
-                        <input type="text" id="license-legajo-input" placeholder="Ej: U607875" class="w-full bg-slate-950 border border-slate-700 focus:border-blue-500 rounded-xl px-3 py-2.5 text-xs font-mono font-bold text-center text-white uppercase outline-none">
+                        <input type="text" id="license-legajo-input" placeholder="Ej: U599643" class="w-full bg-slate-950 border border-slate-700 focus:border-blue-500 rounded-xl px-3 py-2.5 text-xs font-mono font-bold text-center text-white uppercase outline-none">
                     </div>
                     <div>
                         <label for="license-almacen-input" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">
                             Almacén S4
                         </label>
-                        <input type="text" id="license-almacen-input" placeholder="Ej: S036" class="w-full bg-slate-950 border border-slate-700 focus:border-blue-500 rounded-xl px-3 py-2.5 text-xs font-mono font-bold text-center text-white uppercase outline-none">
+                        <input type="text" id="license-almacen-input" placeholder="Ej: S001" class="w-full bg-slate-950 border border-slate-700 focus:border-blue-500 rounded-xl px-3 py-2.5 text-xs font-mono font-bold text-center text-white uppercase outline-none">
                     </div>
                 </div>
                 <div>
                     <label for="license-key-input" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 text-center mb-1">
                         <i class="fa-solid fa-car text-blue-400 mr-1"></i> Patente del Móvil (o Clave Admin)
                     </label>
-                    <input type="text" id="license-key-input" onkeydown="if(event.key==='Enter') validateAndUnlockApp()" placeholder="Ej: NRH788" class="w-full bg-slate-950 border border-slate-700 focus:border-blue-500 rounded-xl px-4 py-2.5 text-sm font-mono font-bold text-center text-white tracking-widest uppercase outline-none">
+                    <input type="text" id="license-key-input" onkeydown="if(event.key==='Enter') validateAndUnlockApp()" placeholder="Ej: AB123CD" class="w-full bg-slate-950 border border-slate-700 focus:border-blue-500 rounded-xl px-4 py-2.5 text-sm font-mono font-bold text-center text-white tracking-widest uppercase outline-none">
                 </div>
                 <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-2.5 space-y-2">
                     <div class="flex items-center justify-between">
@@ -1804,7 +1828,7 @@
             const modal = document.getElementById('welcome-champion-modal');
             if (modal) modal.classList.add('hidden');
 
-            const alm = profile.almacen || 'S036';
+            const alm = profile.almacen || 'NNN';
             ['header-almacen-badge', 'stock-almacen-title', 'hist-title-almacen-code'].forEach(id => {
                 const el = document.getElementById(id);
                 if (el) el.textContent = alm;
@@ -1828,7 +1852,7 @@
             if (APP_MASTER_KEYS.includes(keyInput)) {
                 matchedProfile = {
                     legajo: legajo || 'ADMIN',
-                    almacen: almacen || 'S036',
+                    almacen: almacen || 'NNN',
                     patente: 'ADMIN',
                     name: 'Administrador Principal',
                     deviceId: CURRENT_DEVICE_ID,
@@ -2100,7 +2124,6 @@
 
                 if (valid.length === 0) return fallbackList;
 
-                // Priorizar modelos flash rápidos y actuales
                 valid.sort((a, b) => {
                     const score = (s) => {
                         if (s === 'gemini-2.5-flash') return 1;
@@ -2331,7 +2354,6 @@
             await processOTImageDataUrls([dataUrl]);
         }
 
-        // Escáner de Código de Barras en Vivo
         async function startEquipBarcodeScanner() {
             currentCameraMode = 'barcode';
             detectedBarcodeCandidate = '';
@@ -2450,7 +2472,6 @@
             showToast('No se pudo leer el código. Probá más de cerca o ingresalo manual.', 'warning');
         }
 
-        // Helpers de imagen y llamadas a Gemini Vision API
         function fileToCompressedDataUrl(file, maxDim = 1600) {
             return new Promise((resolve) => {
                 const reader = new FileReader();
@@ -2540,7 +2561,6 @@
             return fullText;
         }
 
-        // Procesamiento de imágenes de OT (Galería o Cámara - Cola Secuencial 1 a 1)
         async function handleOTImagesSelected(event) {
             const files = Array.from(event.target.files || []);
             if (files.length === 0) return;
@@ -2639,7 +2659,7 @@ ${catalogRef}
 
 Extrae:
 1. "ot": el número de Orden de Trabajo principal de esta captura (solo dígitos, ej: "07004972").
-2. "materials": lista de materiales consumidos en esta OT con {"sap": "codigo SAP exacto", "qty": numero_entero}. Si ves la descripción y coincide con el catálogo SAP de referencia, usa el código SAP exacto del catálogo.
+2. "materials": lista de materiales consumidos en esta OT con {"sap": "codigo SAP exacto", "qty": numero_entero}. Si ves la descripción y coincide con el catálogo SAP de referencia, usa el código SAP exacto del catálogo (tene en cuenta que los códigos SAP pueden aparecer con un 1 delante como 10100030 o sin el 1 inicial como 0100030).
 3. "equipments": lista de equipos serializados con {"serial": "SERIE_O_MAC_EN_MAYUSCULAS", "type": "C" o "R"} ("C" si es Consumo/Instalado, "R" si es Retiro/Recuperado).
 
 Responde ÚNICAMENTE con un objeto JSON válido con esta estructura exacta:
@@ -2652,8 +2672,8 @@ Responde ÚNICAMENTE con un objeto JSON válido con esta estructura exacta:
                     detectedOT = String(aiResult.ot || '').replace(/\D/g, '');
                     if (Array.isArray(aiResult.materials)) {
                         aiResult.materials.forEach(m => {
-                            const sapCode = String(m.sap || '').trim();
-                            const matObj = cachedMaterials.find(x => x.sap === sapCode);
+                            const rawSap = String(m.sap || '').trim();
+                            const matObj = findMaterialBySapFlexible(rawSap);
                             if (matObj && Number(m.qty) > 0) {
                                 detectedMaterials.push({ sap: matObj.sap, desc: matObj.desc, qty: Number(m.qty) });
                             }
@@ -2676,7 +2696,8 @@ Responde ÚNICAMENTE con un objeto JSON válido con esta estructura exacta:
                 const otMatch = ocrText.match(/\b0?\d{7,9}\b/);
                 if (otMatch) detectedOT = otMatch[0];
                 cachedMaterials.forEach(mat => {
-                    if (ocrText.includes(mat.sap)) {
+                    const altCode = mat.sap.startsWith('1') ? '0' + mat.sap.slice(1) : mat.sap;
+                    if (ocrText.includes(mat.sap) || ocrText.includes(altCode)) {
                         detectedMaterials.push({ sap: mat.sap, desc: mat.desc, qty: 1 });
                     }
                 });
@@ -2715,6 +2736,22 @@ Responde ÚNICAMENTE con un objeto JSON válido con esta estructura exacta:
             document.getElementById('ot-verify-modal').classList.remove('hidden');
         }
 
+        function findMaterialBySapFlexible(rawSap) {
+            const clean = String(rawSap || '').trim();
+            if (!clean) return null;
+            let mat = cachedMaterials.find(x => x.sap === clean);
+            if (mat) return mat;
+            // Si viene como 0100030 o 100030, buscar también con 1 delante (10100030)
+            const noLeadingZeros = clean.replace(/^0+/, '');
+            mat = cachedMaterials.find(x =>
+                x.sap.replace(/^0+/, '') === noLeadingZeros ||
+                x.sap === ('1' + clean) ||
+                x.sap === ('10' + noLeadingZeros) ||
+                x.sap === ('1' + noLeadingZeros)
+            );
+            return mat || null;
+        }
+
         // =========================================================
         // 3. LECTURA CAPTURAS DRIVE SAP (MATERIALES Y EQUIPOS)
         // =========================================================
@@ -2749,15 +2786,14 @@ Responde ÚNICAMENTE con un objeto JSON válido con esta estructura exacta:
 Catálogo SAP de referencia:
 ${catalogRef}
 
-Extrae cada material que aparece con su cantidad numérica.
+Extrae cada material que aparece con su cantidad numérica (tene en cuenta que el codigo puede figurar como 0100030 o 10100030).
 Responde ÚNICAMENTE con JSON válido:
 {"items":[{"sap":"CODIGO_SAP","qty":10}]}`;
 
                 const res = await callGeminiVisionJSON(apiKey, dataUrls, prompt);
                 if (res && Array.isArray(res.items)) {
                     res.items.forEach(it => {
-                        const code = String(it.sap || '').trim();
-                        const mat = cachedMaterials.find(m => m.sap === code);
+                        const mat = findMaterialBySapFlexible(it.sap);
                         if (mat) {
                             detected.push({ sap: mat.sap, desc: mat.desc, qty: Math.max(0, Number(it.qty || 0)) });
                         }
@@ -2766,7 +2802,8 @@ Responde ÚNICAMENTE con JSON válido:
             } else {
                 const text = await runLocalTesseractOCR(dataUrls);
                 cachedMaterials.forEach(m => {
-                    if (text.includes(m.sap)) {
+                    const altCode = m.sap.startsWith('1') ? '0' + m.sap.slice(1) : m.sap;
+                    if (text.includes(m.sap) || text.includes(altCode)) {
                         detected.push({ sap: m.sap, desc: m.desc, qty: 1 });
                     }
                 });
@@ -2802,7 +2839,7 @@ Responde ÚNICAMENTE con JSON válido:
         function addManualItemToDriveMatSession() {
             const raw = (document.getElementById('drive-mat-add-sap')?.value || '').trim();
             const qty = Math.max(0, parseInt(document.getElementById('drive-mat-add-qty')?.value || '1', 10));
-            const mat = cachedMaterials.find(m => m.sap === raw || m.desc.toLowerCase().includes(raw.toLowerCase()));
+            const mat = findMaterialBySapFlexible(raw) || cachedMaterials.find(m => m.desc.toLowerCase().includes(raw.toLowerCase()));
             if (!mat) return;
             driveMatSessionItems.push({ sap: mat.sap, desc: mat.desc, qty });
             document.getElementById('drive-mat-add-sap').value = '';
@@ -2981,7 +3018,7 @@ Responde ÚNICAMENTE con JSON válido:
         }
 
         // =========================================================
-        // 5. BASE DE DATOS LOCAL (INDEXEDDB) Y CATÁLOGOS
+        // 5. BASE DE DATOS LOCAL (INDEXEDDB) Y CATÁLOGOS OFICIALES
         // =========================================================
         const DB_NAME = 'TecoStockDB_v2';
         const DB_VERSION = 2;
@@ -2994,12 +3031,12 @@ Responde ÚNICAMENTE con JSON válido:
         let eppDraftQueue = [];
         let repoMaterialFilter = 'ALL';
         let realSapFilterMode = 'DIFF';
-        let currentAlmacenCode = 'S036';
+        let currentAlmacenCode = 'NNN';
 
         const CABLE_REEL_PACKS = {
-            '10100030': { size: 305, label: 'bobina(s) 305m' },
-            '10100033': { size: 153, label: 'caja(s) 153m' },
-            '10410021': { size: 305, label: 'caja(s) 305m' }
+            '0100030': { size: 305, label: 'bobina(s) 305m' },
+            '0100033': { size: 153, label: 'caja(s) 153m' },
+            '0410021': { size: 305, label: 'caja(s) 305m' }
         };
 
         function calculateOrderQuantity(sap, actual, ideal) {
@@ -3017,33 +3054,114 @@ Responde ÚNICAMENTE con JSON válido:
             return { orderQty: deficit, note: `${deficit}` };
         }
 
+        // CATÁLOGO OFICIAL EXACTO DE TU PLANILLA (COLUMNA HFC + COLUMNA IDENTIF. DROP + COLUMNA FTTH)
         const OFFICIAL_SAP_CATALOG = [
-            { sap: '10100030', desc: 'CABLE RG-6 CON PORT NEGRO x 305', tech: 'HFC' },
-            { sap: '10100033', desc: 'CABLE.RG-6 BLANCO SIN PORTE x 153', tech: 'HFC' },
-            { sap: '10410021', desc: 'CBL.UTP BLANCO x305', tech: 'FTTH' },
-            { sap: '10200015', desc: 'CONECTOR COMP. RG-6 INT/EXT', tech: 'HFC' },
-            { sap: '10200042', desc: 'SPLITTER 2 VIAS 5-1000 MHZ', tech: 'HFC' },
-            { sap: '10200043', desc: 'SPLITTER 3 VIAS DESBALANCEADO', tech: 'HFC' },
-            { sap: '10200044', desc: 'SPLITTER 4 VIAS 5-1000 MHZ', tech: 'HFC' },
-            { sap: '10200088', desc: 'FILTRO PASA ALTO / TRAMPA', tech: 'HFC' },
-            { sap: '10200105', desc: 'ATENUADOR 6 DB', tech: 'HFC' },
-            { sap: '10200106', desc: 'ATENUADOR 10 DB', tech: 'HFC' },
-            { sap: '10300012', desc: 'GRAMPA P/CABLE RG-6 NEGRA x100', tech: 'HFC' },
-            { sap: '10300013', desc: 'GRAMPA P/CABLE RG-6 BLANCA x100', tech: 'HFC' },
-            { sap: '10300050', desc: 'PRECINTO PLASTICO NEGRO 150MM', tech: 'HFC' },
-            { sap: '10300065', desc: 'CINTA AISLADORA PVC NEGRA', tech: 'HFC' },
-            { sap: '10300070', desc: 'CINTA AUTOSOLDABLE', tech: 'HFC' },
-            { sap: '10500110', desc: 'DROP FTTH 1FO PRECONECTORIZADO 50M', tech: 'FTTH' },
-            { sap: '10500111', desc: 'DROP FTTH 1FO PRECONECTORIZADO 80M', tech: 'FTTH' },
-            { sap: '10500112', desc: 'DROP FTTH 1FO PRECONECTORIZADO 100M', tech: 'FTTH' },
-            { sap: '10500113', desc: 'DROP FTTH 1FO PRECONECTORIZADO 150M', tech: 'FTTH' },
-            { sap: '10500201', desc: 'ROSETA OPTICA FTTH 2 PUERTOS SC/APC', tech: 'FTTH' },
-            { sap: '10500205', desc: 'PATCHCORD OPTICO SC/APC - SC/APC 2M', tech: 'FTTH' },
-            { sap: '10500210', desc: 'ACOPLADOR OPTICO SC/APC SIMPLEX', tech: 'FTTH' },
-            { sap: '10500301', desc: 'TENSOR / RETENCION P/CABLE DROP', tech: 'FTTH' },
-            { sap: '10500305', desc: 'GANCHO PITON CERRADO C/TARUGO', tech: 'FTTH' },
-            { sap: '110100372', desc: 'CTRL.REM.P/DECO ANDROID TV (FLOW) V3', tech: 'HFC' },
-            { sap: '190200006', desc: 'LINGA ACERO GALVANIZADO x100M', tech: 'HFC' }
+            // --- HFC / COAXIL ---
+            { sap: '0100030', desc: 'CABLE RG-6 CON PORT NEGRO x 305', tech: 'HFC' },
+            { sap: '0100033', desc: 'CABLE.RG-6 BLANCO SIN PORTE x 153', tech: 'HFC' },
+            { sap: '0410021', desc: 'CBL.UTP BLANCO x305', tech: 'HFC' },
+            { sap: '0500035', desc: 'CONEC.F D/COMP. RG-6 x 50', tech: 'HFC' },
+            { sap: '0600006', desc: 'ADAP.HF A HF P/DOBLE VIA', tech: 'HFC' },
+            { sap: '0600007', desc: 'ADAP. F HEMBRA A DIN MACHO', tech: 'HFC' },
+            { sap: '0600012', desc: 'ADAP. CURVO 90°', tech: 'HFC' },
+            { sap: '0700001', desc: 'AEROSELLO x 100', tech: 'HFC' },
+            { sap: '0700010', desc: 'TERMINACION DE SEGURIDAD', tech: 'HFC' },
+            { sap: '0300030', desc: 'TRAFO PARA AMPLIF.DOMICILIARIO.', tech: 'HFC' },
+            { sap: '0300048', desc: 'AMPLIF.DOM.15dB 1GHz C/RTORN.ACTIVO', tech: 'HFC' },
+            { sap: '50500110', desc: 'DIV.2 VIAS DOMICIL 5-1218 MHZ', tech: 'HFC' },
+            { sap: '50500111', desc: 'DIV.3 VIAS DOMICIL 5-1218 MHZ', tech: 'HFC' },
+            { sap: '50500112', desc: 'DIVISOR DE 4 VIAS', tech: 'HFC' },
+            { sap: '50500115', desc: 'ACOPDR.DOMICIL.06DB 1,2GHz L', tech: 'HFC' },
+            { sap: '50500116', desc: 'ACOPDR.DOMICIL.09DB 1,2GHz L', tech: 'HFC' },
+            { sap: '50500117', desc: 'ACOPDR.DOMICIL.12DB 1,2GHz L', tech: 'HFC' },
+            { sap: '70200004', desc: 'GRAMPA BLANCA x 100', tech: 'HFC' },
+            { sap: '70200005', desc: 'GRAMPA NEGRA x 100', tech: 'HFC' },
+            { sap: '70300004', desc: 'PRECINTO NEGRO x 100', tech: 'HFC' },
+            { sap: '70400063', desc: 'PRECINTO ROJO / SERVICIO DATOS', tech: 'HFC' },
+            { sap: '70600003', desc: 'EQUIN-LINE 3DB BDA.VDE.BLANCA', tech: 'HFC' },
+            { sap: '70600006', desc: 'EQUIN-LINE 6DB BDA.VDE.NEGRA', tech: 'HFC' },
+            { sap: '70600008', desc: 'EQUIN-LINE 9DB BDA.VDE.GRIS', tech: 'HFC' },
+            { sap: '70600011', desc: 'EQUIN-LINE 12DB BDA.VDE.MARRON', tech: 'HFC' },
+            { sap: '70600007', desc: 'ATEND/LIN.DOMICIL 3 dB', tech: 'HFC' },
+            { sap: '70600009', desc: 'ATEND/LIN.DOMICIL 6 dB', tech: 'HFC' },
+            { sap: '70600010', desc: 'ATEND/LIN.DOMICIL 8 dB', tech: 'HFC' },
+            { sap: '70600001', desc: 'ATEND/LIN.DOMICIL 10 dB', tech: 'HFC' },
+            { sap: '70600002', desc: 'ATEND/LIN.DOMICIL 12 dB', tech: 'HFC' },
+            { sap: '70610001', desc: 'SIMUL.IN-LINE 3DB BDA.VIOLTA.BCA', tech: 'HFC' },
+            { sap: '70610002', desc: 'SIMUL.IN-LINE 6DB BDA.VIOLTA.NGA', tech: 'HFC' },
+            { sap: '70610003', desc: 'SIMUL.IN-LINE 9DB BDA.VIOLTA.GRIS', tech: 'HFC' },
+            { sap: '70610004', desc: 'SIMUL.IN-LINE 12DB BDA.VIOLTA.MA', tech: 'HFC' },
+            { sap: '70900004', desc: 'CINTA AISLADORA PLASTICA', tech: 'HFC' },
+            { sap: '70900005', desc: 'CINTA AUTOVULCANIZANTE', tech: 'HFC' },
+            { sap: '70900013', desc: 'SELLADOR PLASTICO', tech: 'HFC' },
+            { sap: '70900016', desc: 'TAPA H.H ALTA', tech: 'HFC' },
+            { sap: '70900019', desc: 'TUBO PASA PARED BLANCO', tech: 'HFC' },
+            { sap: '70900020', desc: 'TUBO PASA PARED NEGRO', tech: 'HFC' },
+            { sap: '70900092', desc: 'TAPA DE PROFUNDIDAD', tech: 'HFC' },
+            { sap: '70900102', desc: 'ARANDELA DE GOMA NEGRA', tech: 'HFC' },
+            { sap: '70900122', desc: 'ARANDELA DE GOMA BLANCA', tech: 'HFC' },
+            { sap: '90200012', desc: 'FILT.ELIM. BDA.NARANJA', tech: 'HFC' },
+            { sap: '90200006', desc: 'LINGA DE 3MM DE 100 MTS', tech: 'HFC' },
+            { sap: '10500206', desc: 'PITON DE 6MM', tech: 'HFC' },
+            { sap: '10500207', desc: 'PITON DE 8MM', tech: 'HFC' },
+            { sap: '10890001', desc: 'TARUGO DE 6', tech: 'HFC' },
+            { sap: '10890002', desc: 'TARUGO DE 8', tech: 'HFC' },
+            { sap: '90100103', desc: 'CONECTOR TELEFONICO RJ45', tech: 'HFC' },
+
+            // --- FTTH / FIBRA ÓPTICA ---
+            { sap: '11200138', desc: 'CAD.ACDA.E 5,5MM ESLAB.25X10MM P/RETENC', tech: 'FTTH' },
+            { sap: '20100196', desc: 'CBL.DISTR.1FO 20MT.P/MONT.EDIF.3MM SC-AP', tech: 'FTTH' },
+            { sap: '20310032', desc: 'CBL.DROP PLANO 100M G.657 CONECT.REFORZ.', tech: 'FTTH' },
+            { sap: '20300004', desc: 'CBL.DROP PLANO 40M G.657 CONECT.REFORZ.', tech: 'FTTH' },
+            { sap: '20310031', desc: 'CBL.DROP PLANO 70M G.657 CONECT.REFORZ.', tech: 'FTTH' },
+            { sap: '20310013', desc: 'CBL.DROP REDONDO FASTCONNECT FTTH 100M', tech: 'FTTH' },
+            { sap: '20310012', desc: 'CBL.DROP REDONDO FASTCONNECT FTTH 150M', tech: 'FTTH' },
+            { sap: '20300002', desc: 'CBL.DROP SEMCONEC.SC-APC P/EDIF.FTTH 40M', tech: 'FTTH' },
+            { sap: '20710003', desc: 'CONECT.OPT.MEC.SC/APC P/CBL.DROP', tech: 'FTTH' },
+            { sap: '70200008', desc: 'GMPA.PLAST.P/CBL DRCP 5MM/UTP NGA.C/CVO.', tech: 'FTTH' },
+            { sap: '70200010', desc: 'GMPA.PLAST.P/CBL DRCP.OPT.PLANO.FTTH', tech: 'FTTH' },
+            { sap: '20710010', desc: 'RET.P/CBL.DISTRIB/DROP.CBL.PLANO FTTX', tech: 'FTTH' },
+            { sap: '20310001', desc: 'RETEN CBL DROP RED.DISTR.5MM P/FTTH', tech: 'FTTH' },
+            { sap: '00700005', desc: 'Etiqueta Conector Ftth/ONT.', tech: 'FTTH' },
+            { sap: '20600217', desc: 'Patchord FTTH X2 mts.', tech: 'FTTH' },
+            { sap: '70400109', desc: 'TARJ.D/IDENTIF.P/CBL.DROP C/COD.D/BARR.', tech: 'FTTH' },
+
+            // --- IDENTIFICADORES DE DROP (LETRAS A-Z Y NÚMEROS 0-9) ---
+            { sap: '170400001', desc: 'IDENTIF.D/DROP LTRA. A', tech: 'FTTH' },
+            { sap: '170400002', desc: 'IDENTIF.D/DROP LTRA. B', tech: 'FTTH' },
+            { sap: '170400003', desc: 'IDENTIF.D/DROP LTRA. C', tech: 'FTTH' },
+            { sap: '170400004', desc: 'IDENTIF.D/DROP LTRA. D', tech: 'FTTH' },
+            { sap: '170400005', desc: 'IDENTIF.D/DROP LTRA. E', tech: 'FTTH' },
+            { sap: '170400006', desc: 'IDENTIF.D/DROP LTRA. F', tech: 'FTTH' },
+            { sap: '170400007', desc: 'IDENTIF.D/DROP LTRA. G', tech: 'FTTH' },
+            { sap: '170400008', desc: 'IDENTIF.D/DROP LTRA. H', tech: 'FTTH' },
+            { sap: '170400009', desc: 'IDENTIF.D/DROP LTRA. I', tech: 'FTTH' },
+            { sap: '170400010', desc: 'IDENTIF.D/DROP LTRA. J', tech: 'FTTH' },
+            { sap: '170400011', desc: 'IDENTIF.D/DROP LTRA. K', tech: 'FTTH' },
+            { sap: '170400012', desc: 'IDENTIF.D/DROP LTRA. L', tech: 'FTTH' },
+            { sap: '170400013', desc: 'IDENTIF.D/DROP LTRA. M', tech: 'FTTH' },
+            { sap: '170400014', desc: 'IDENTIF.D/DROP LTRA. N', tech: 'FTTH' },
+            { sap: '170400017', desc: 'IDENTIF.D/DROP LTRA. P', tech: 'FTTH' },
+            { sap: '170400018', desc: 'IDENTIF.D/DROP LTRA. Q', tech: 'FTTH' },
+            { sap: '170400019', desc: 'IDENTIF.D/DROP LTRA. R', tech: 'FTTH' },
+            { sap: '170400020', desc: 'IDENTIF.D/DROP LTRA. S', tech: 'FTTH' },
+            { sap: '170400021', desc: 'IDENTIF.D/DROP LTRA. T', tech: 'FTTH' },
+            { sap: '170400022', desc: 'IDENTIF.D/DROP LTRA. U', tech: 'FTTH' },
+            { sap: '170400023', desc: 'IDENTIF.D/DROP LTRA. V', tech: 'FTTH' },
+            { sap: '170400024', desc: 'IDENTIF.D/DROP LTRA. W', tech: 'FTTH' },
+            { sap: '170400025', desc: 'IDENTIF.D/DROP LTRA. X', tech: 'FTTH' },
+            { sap: '170400026', desc: 'IDENTIF.D/DROP LTRA. Y', tech: 'FTTH' },
+            { sap: '170400027', desc: 'IDENTIF.D/DROP LTRA. Z', tech: 'FTTH' },
+            { sap: '170400028', desc: 'IDENTIF.D/DROP NRO 0', tech: 'FTTH' },
+            { sap: '170400029', desc: 'IDENTIF.D/DROP NRO. 1', tech: 'FTTH' },
+            { sap: '170400030', desc: 'IDENTIF.D/DROP NRO. 2', tech: 'FTTH' },
+            { sap: '170400031', desc: 'IDENTIF.D/DROP NRO. 3', tech: 'FTTH' },
+            { sap: '170400032', desc: 'IDENTIF.D/DROP NRO. 4', tech: 'FTTH' },
+            { sap: '170400033', desc: 'IDENTIF.D/DROP NRO. 5', tech: 'FTTH' },
+            { sap: '170400034', desc: 'IDENTIF.D/DROP NRO. 6', tech: 'FTTH' },
+            { sap: '170400035', desc: 'IDENTIF.D/DROP NRO. 7', tech: 'FTTH' },
+            { sap: '170400036', desc: 'IDENTIF.D/DROP NRO. 8', tech: 'FTTH' },
+            { sap: '170400037', desc: 'IDENTIF.D/DROP NRO. 9', tech: 'FTTH' }
         ];
 
         const DEFAULT_TOOLS_EPP_CATALOG = [
@@ -3206,19 +3324,31 @@ Responde ÚNICAMENTE con JSON válido:
 
         async function seedDefaultDataIfEmpty() {
             const existing = await dbGetAll('materials');
-            if (existing.length === 0) {
+            const officialSet = new Set(OFFICIAL_SAP_CATALOG.map(i => i.sap));
+            const catalogVersion = await getConfig('sapCatalogVersion', '');
+
+            if (existing.length === 0 || catalogVersion !== 'MDQ_PLANILLA_V1') {
+                // Borrar ítems viejos sin stock/ideal que no pertenezcan a tu planilla oficial
+                for (const old of existing) {
+                    if (!officialSet.has(old.sap) && Number(old.stock || 0) === 0 && Number(old.ideal || 0) === 0) {
+                        await dbDelete('materials', old.sap);
+                    }
+                }
                 for (const item of OFFICIAL_SAP_CATALOG) {
+                    const prev = existing.find(x => x.sap === item.sap);
                     await dbPut('materials', {
                         sap: item.sap,
                         desc: item.desc,
                         tech: item.tech,
-                        stock: 0,
-                        ideal: 0,
-                        sapStock: 0,
-                        fav: false
+                        stock: prev ? prev.stock : 0,
+                        ideal: prev ? prev.ideal : 0,
+                        sapStock: prev ? (prev.sapStock || 0) : 0,
+                        fav: prev ? !!prev.fav : false
                     });
                 }
+                await saveConfig('sapCatalogVersion', 'MDQ_PLANILLA_V1');
             }
+
             const savedTools = await getConfig('toolsCatalog', null);
             const isLegacyGeneric = Array.isArray(savedTools) && savedTools.some(t => String(t.code || '').startsWith('EPP-00'));
             if (Array.isArray(savedTools) && savedTools.length && !isLegacyGeneric) {
@@ -4280,7 +4410,7 @@ Responde ÚNICAMENTE con JSON válido:
         function addManualMatToSession() {
             const raw = (document.getElementById('modal-add-mat-sap')?.value || '').trim();
             const qty = Math.max(1, parseInt(document.getElementById('modal-add-mat-qty')?.value || '1', 10));
-            const mat = cachedMaterials.find(m => m.sap === raw || m.desc.toLowerCase().includes(raw.toLowerCase()));
+            const mat = findMaterialBySapFlexible(raw) || cachedMaterials.find(m => m.desc.toLowerCase().includes(raw.toLowerCase()));
             if (!mat) {
                 showToast('Código SAP no encontrado en el catálogo.', 'warning');
                 return;
@@ -4407,6 +4537,12 @@ Responde ÚNICAMENTE con JSON válido:
             downloadCsvFile('Catalogo_SAP.csv', ['SAP', 'DESCRIPCION', 'TECNOLOGIA'], cachedMaterials.map(m => [m.sap, m.desc, m.tech]));
         }
         async function resetOfficial67Catalog() {
+            const officialSet = new Set(OFFICIAL_SAP_CATALOG.map(i => i.sap));
+            for (const old of cachedMaterials) {
+                if (!officialSet.has(old.sap) && Number(old.stock || 0) === 0 && Number(old.ideal || 0) === 0) {
+                    await dbDelete('materials', old.sap);
+                }
+            }
             for (const item of OFFICIAL_SAP_CATALOG) {
                 const ex = cachedMaterials.find(m => m.sap === item.sap);
                 await dbPut('materials', {
