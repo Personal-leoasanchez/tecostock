@@ -1755,8 +1755,24 @@
 
         const CURRENT_DEVICE_ID = getOrCreateDeviceId();
 
+        function normalizeLegajo(raw) {
+            const clean = String(raw || '').replace(/\s+/g, '').toUpperCase();
+            if (!clean) return '';
+            if (/^\d+$/.test(clean)) return 'U' + clean;
+            return clean;
+        }
+
+        function normalizeAlmacen(raw) {
+            const clean = String(raw || '').replace(/\s+/g, '').toUpperCase();
+            if (!clean) return '';
+            const m = clean.match(/^S(\d{1,3})$/);
+            if (m) return 'S' + m[1].padStart(3, '0');
+            if (/^\d{1,3}$/.test(clean)) return 'S' + clean.padStart(3, '0');
+            return clean;
+        }
+
         function computeDeviceActivationCode(legajo, deviceId) {
-            const cleanLeg = String(legajo || '').trim().toUpperCase();
+            const cleanLeg = normalizeLegajo(legajo);
             const cleanDev = String(deviceId || '').trim().toUpperCase().replace('#', '');
             if (!cleanLeg || !cleanDev) return '';
             const seed = `TECOSTOCK-AS-MDQ-2026::${cleanLeg}::${cleanDev}`;
@@ -1857,27 +1873,30 @@
         }
 
         function validateAndUnlockApp() {
-            const legajo = (document.getElementById('license-legajo-input')?.value || '').trim().toUpperCase();
-            const almacen = (document.getElementById('license-almacen-input')?.value || '').trim().toUpperCase();
-            const keyInput = (document.getElementById('license-key-input')?.value || '').trim().toUpperCase();
-            const actInput = (document.getElementById('license-activation-input')?.value || '').trim().toUpperCase();
+            const rawLegajo = (document.getElementById('license-legajo-input')?.value || '').trim().toUpperCase();
+            const legajo = normalizeLegajo(rawLegajo);
+            const almacen = normalizeAlmacen(document.getElementById('license-almacen-input')?.value || '');
+            const keyInput = (document.getElementById('license-key-input')?.value || '').replace(/\s+/g, '').toUpperCase();
+            const actInput = (document.getElementById('license-activation-input')?.value || '').replace(/\s+/g, '').toUpperCase();
             const errEl = document.getElementById('license-error-msg');
 
             let matchedProfile = null;
-            if (APP_MASTER_KEYS.includes(keyInput)) {
+            if (APP_MASTER_KEYS.includes(keyInput) || APP_MASTER_KEYS.includes(actInput)) {
+                const usedMasterKey = APP_MASTER_KEYS.includes(keyInput) ? keyInput : actInput;
                 matchedProfile = {
                     legajo: legajo || 'ADMIN',
-                    almacen: almacen || 'NNN',
+                    almacen: almacen || 'S036',
                     patente: 'ADMIN',
                     name: 'Administrador Principal',
                     deviceId: CURRENT_DEVICE_ID,
                     isMaster: true,
-                    key: keyInput
+                    key: usedMasterKey
                 };
             } else {
                 const expectedPatente = OFFICIAL_ALMACEN_PATENTES[almacen];
                 const expectedActCode = computeDeviceActivationCode(legajo, CURRENT_DEVICE_ID);
-                if (legajo && expectedPatente && expectedPatente === keyInput && actInput === expectedActCode) {
+                const expectedActCodeNoU = computeDeviceActivationCode(rawLegajo, CURRENT_DEVICE_ID);
+                if (legajo && expectedPatente && expectedPatente === keyInput && (actInput === expectedActCode || actInput === expectedActCodeNoU)) {
                     const supInfo = AUTHORIZED_EPP_SUPERVISORS[legajo];
                     matchedProfile = {
                         legajo,
@@ -1907,8 +1926,8 @@
         }
 
         function requestDeviceActivationWhatsApp() {
-            const legajo = (document.getElementById('license-legajo-input')?.value || '').trim().toUpperCase() || 'SIN_LEGAJO';
-            const almacen = (document.getElementById('license-almacen-input')?.value || '').trim().toUpperCase() || 'SIN_ALMACEN';
+            const legajo = normalizeLegajo(document.getElementById('license-legajo-input')?.value || '') || 'SIN_LEGAJO';
+            const almacen = normalizeAlmacen(document.getElementById('license-almacen-input')?.value || '') || 'SIN_ALMACEN';
             const msg = `Hola Leito! Te pido el *Código de Activación* para TecoStock AS:\n• *Legajo:* ${legajo}\n• *Almacén:* ${almacen}\n• *ID Equipo:* #${CURRENT_DEVICE_ID}`;
             window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
         }
@@ -1919,7 +1938,7 @@
         }
 
         function updateAdminGeneratedCode() {
-            const leg = (document.getElementById('admin-gen-legajo')?.value || '').trim().toUpperCase();
+            const leg = normalizeLegajo(document.getElementById('admin-gen-legajo')?.value || '');
             const dev = (document.getElementById('admin-gen-device')?.value || '').trim().toUpperCase().replace('#', '');
             const out = document.getElementById('admin-gen-output-code');
             const info = document.getElementById('admin-gen-tech-info');
@@ -1941,7 +1960,7 @@
         }
 
         function sendAdminGeneratedCodeWhatsApp() {
-            const leg = (document.getElementById('admin-gen-legajo')?.value || '').trim().toUpperCase();
+            const leg = normalizeLegajo(document.getElementById('admin-gen-legajo')?.value || '');
             const dev = (document.getElementById('admin-gen-device')?.value || '').trim().toUpperCase().replace('#', '');
             const code = document.getElementById('admin-gen-output-code')?.textContent || '';
             if (!code || code === '------') return;
@@ -3519,20 +3538,37 @@ Responde ÚNICAMENTE con JSON válido:
 
         function updateProductionCounters() {
             const now = new Date();
-            const todayStr = now.toISOString().slice(0, 10);
-            const weekAgo = new Date(now.getTime() - 7 * 86400000);
+            const toLocalYMD = (d) => {
+                const yr = d.getFullYear();
+                const mo = String(d.getMonth() + 1).padStart(2, '0');
+                const da = String(d.getDate()).padStart(2, '0');
+                return `${yr}-${mo}-${da}`;
+            };
+            const todayStr = toLocalYMD(now);
             const monthPrefix = todayStr.slice(0, 7);
+
+            // Inicio de semana (Lunes 00:00 hora local)
+            const dayOfWeek = now.getDay(); // 0=Dom, 1=Lun...
+            const diffToMonday = (dayOfWeek === 0 ? 6 : dayOfWeek - 1);
+            const mondayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - diffToMonday, 0, 0, 0, 0);
 
             const otSetDay = new Set();
             const otSetWeek = new Set();
             const otSetMonth = new Set();
+            const dailyCountsMap = {};
 
             cachedMovements.forEach(m => {
-                if (m.type === 'CONSUMO_OT' && m.ot) {
-                    const d = String(m.dateISO || '').slice(0, 10);
-                    if (d === todayStr) otSetDay.add(m.ot);
-                    if (new Date(m.dateISO) >= weekAgo) otSetWeek.add(m.ot);
-                    if (d.startsWith(monthPrefix)) otSetMonth.add(m.ot);
+                if (m.type === 'CONSUMO_OT' && m.ot && m.dateISO) {
+                    const dt = new Date(m.dateISO);
+                    if (isNaN(dt.getTime())) return;
+                    const localDay = toLocalYMD(dt);
+                    if (localDay === todayStr) otSetDay.add(m.ot);
+                    if (dt >= mondayStart) otSetWeek.add(m.ot);
+                    if (localDay.startsWith(monthPrefix)) {
+                        otSetMonth.add(m.ot);
+                        if (!dailyCountsMap[localDay]) dailyCountsMap[localDay] = new Set();
+                        dailyCountsMap[localDay].add(m.ot);
+                    }
                 }
             });
 
@@ -3548,6 +3584,17 @@ Responde ÚNICAMENTE con JSON válido:
                 const el = document.getElementById(id);
                 if (el) el.textContent = otSetMonth.size;
             });
+
+            const dailyListEl = document.getElementById('hist-prod-daily-list');
+            if (dailyListEl) {
+                const days = Object.keys(dailyCountsMap).sort().reverse().slice(0, 10);
+                dailyListEl.innerHTML = days.length === 0
+                    ? `<span class="text-slate-500">Sin OTs registradas este mes.</span>`
+                    : days.map(d => {
+                        const [, mm, dd] = d.split('-');
+                        return `<span class="px-2 py-0.5 rounded bg-slate-900 border border-slate-800 text-slate-300 font-semibold">${dd}/${mm}: <strong class="text-emerald-400">${dailyCountsMap[d].size}</strong></span>`;
+                    }).join('');
+            }
 
             const recentEl = document.getElementById('recent-ots-list');
             if (recentEl) {
@@ -4940,3 +4987,13 @@ Responde ÚNICAMENTE con JSON válido:
     </script>
 </body>
 </html>
+```
+
+### Para tu compañero en este momento (sin esperar a actualizar):
+Decile que ponga estos 4 datos exactos en su celular:
+* **Tu Legajo:** `U607875` *(con la `U` delante, que fue como se generó el código)*
+* **Almacén S4:** `S036` *(con el cero delante)*
+* **Patente del Móvil:** `NRH788`
+* **Código de Activación:** `VBXBBH`
+
+Con esos 4 datos ya entra directo ahora mismo, y cuando subas esta nueva versión de `index.html` a GitHub, la app ya va a aceptar tanto `S36` como `S036` y tanto `607875` como `U607875` automáticamente.
