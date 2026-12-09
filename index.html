@@ -3105,6 +3105,9 @@ Responde ÚNICAMENTE con JSON válido:
         let cachedEppRequests = [];
         let repoQueue = [];
         let eppDraftQueue = [];
+        let sessionOTMaterials = [];
+        let sessionOTEquipments = [];
+        let selectedFallaSerial = '';
         let repoMaterialFilter = 'ALL';
         let realSapFilterMode = 'DIFF';
         let currentAlmacenCode = 'NNN';
@@ -4446,6 +4449,64 @@ Responde ÚNICAMENTE con JSON válido:
                 window.location.href = `mailto:?subject=${encodeURIComponent(`Pedido Depósito - ${meta.almacen} (${meta.legajo})`)}&body=${encodeURIComponent(summary.slice(0, 3500))}`;
             } else {
                 showToast(`PDF ${filename} descargado.`, 'success');
+            }
+        }
+
+        function getRealSapRows() {
+            const rows = [];
+            cachedMaterials.forEach(m => {
+                const phys = Number(m.stock || 0);
+                const sapS = Number(m.sapStock || 0);
+                const diff = phys - sapS;
+                if (realSapFilterMode === 'DIFF' && diff === 0) return;
+                const diag = diff === 0 ? 'Coincide' : (diff > 0 ? 'Sobrante en móvil' : 'Faltante en móvil');
+                rows.push([m.sap, m.desc, phys, sapS, diff > 0 ? `+${diff}` : `${diff}`, diag]);
+            });
+            return rows;
+        }
+        function exportRealSapToExcel(mode) {
+            const headers = ['Codigo_SAP', 'Material', 'Fisico_Movil', 'Real_SAP_Drive', 'Diferencia', 'Diagnostico'];
+            handleExcelOrMail(`Reporte_Real_SAP_${currentAlmacenCode}.csv`, 'Reporte Real SAP vs Físico', headers, getRealSapRows(), mode);
+        }
+        function exportRealSapToPdf(mode) {
+            const headers = ['SAP', 'Material', 'Físico', 'SAP', 'Dif', 'Diagnóstico'];
+            const rows = getRealSapRows();
+            const summary = `⚖️ *REPORTE REAL SAP vs FÍSICO - ${currentAlmacenCode}*\n` +
+                rows.map(r => `• *${r[0]}* ${r[1]}: Físico ${r[2]} | SAP ${r[3]} | Dif *${r[4]}* (${r[5]})`).join('\n');
+            generateAndSharePdf(`Reporte_Real_SAP_${currentAlmacenCode}.pdf`, 'Reporte Real SAP vs Físico', headers, rows, mode, summary);
+        }
+
+        function exportEppRequestExcel(reqCode, mode) {
+            const req = cachedEppRequests.find(r => r.reqCode === reqCode);
+            if (!req) return;
+            const headers = ['Solicitud', 'Almacen', 'Tecnico', 'Supervisor', 'Codigo_Gestion', 'Motivo', 'Codigo_SAP', 'Detalle', 'Cantidad', 'Observacion'];
+            const rows = req.items.map(i => [req.reqCode, req.almacen, req.techLegajo, `${req.supName} (${req.supLegajo})`, req.authCode || '-', req.motivo, i.code, i.desc, i.qty, i.obs || '']);
+            handleExcelOrMail(`${req.reqCode}.csv`, `Solicitud EPP/Herramientas ${req.reqCode}`, headers, rows, mode);
+        }
+        function exportEppRequestPdf(reqCode, mode) {
+            const req = cachedEppRequests.find(r => r.reqCode === reqCode);
+            if (!req) return;
+            const headers = ['Código SAP', 'Descripción', 'Cant.', 'Observación'];
+            const rows = req.items.map(i => [i.code, i.desc, i.qty, i.obs || '-']);
+            generateAndSharePdf(`${req.reqCode}.pdf`, `Solicitud EPP/Herr. ${req.reqCode} (${req.motivo})`, headers, rows, mode);
+        }
+
+        function checkDuplicateOTWarning() {
+            const ot = (document.getElementById('modal-ot-number')?.value || '').trim();
+            const alertBox = document.getElementById('modal-ot-duplicate-alert');
+            const detailsEl = document.getElementById('modal-ot-duplicate-details');
+            if (!alertBox || !detailsEl) return;
+            if (!ot) {
+                alertBox.classList.add('hidden');
+                return;
+            }
+            const prevMovs = cachedMovements.filter(m => m.type === 'CONSUMO_OT' && String(m.ot || '').trim() === ot);
+            if (prevMovs.length > 0) {
+                const lastDate = new Date(prevMovs[prevMovs.length - 1].dateISO).toLocaleString('es-AR');
+                detailsEl.textContent = `Registrada el ${lastDate} (${prevMovs.length} ítem/s descargados). Si confirmás, se volverá a descontar stock.`;
+                alertBox.classList.remove('hidden');
+            } else {
+                alertBox.classList.add('hidden');
             }
         }
 
