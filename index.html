@@ -613,18 +613,24 @@
                 <!-- 4.2B TRASPASOS ENTRE MÓVILES -->
                 <div id="hist-subview-traspasos" class="space-y-3 hidden">
                     <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-950 p-3 rounded-xl border border-slate-800">
-                        <span class="text-xs font-semibold text-slate-300">Historial de materiales y equipos entregados a otros almacenes</span>
+                        <div>
+                            <span class="text-xs font-semibold text-slate-300">Historial de materiales y equipos entregados a otros almacenes</span>
+                            <p class="text-[11px] text-slate-400 mt-0.5">Exportá todos los traspasos o filtrá por Materiales / Equipos, o enviá cada comprobante individual.</p>
+                        </div>
                         <div class="flex flex-wrap gap-1.5">
-                            <button type="button" onclick="exportAllTraspasosToExcel('download')" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-emerald-300 text-xs font-semibold rounded-lg border border-slate-700">
-                                <i class="fa-solid fa-file-excel mr-1"></i> Excel
+                            <button type="button" onclick="exportAllTraspasosToExcel('download', 'ALL')" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-emerald-300 text-xs font-semibold rounded-lg border border-slate-700">
+                                <i class="fa-solid fa-file-excel mr-1"></i> Excel Todo
                             </button>
-                            <button type="button" onclick="exportAllTraspasosToPdf('download')" class="px-3 py-1.5 bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold rounded-lg">
-                                <i class="fa-solid fa-file-pdf mr-1"></i> PDF
+                            <button type="button" onclick="exportAllTraspasosToPdf('download', 'ALL')" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold rounded-lg border border-slate-700">
+                                <i class="fa-solid fa-file-pdf text-rose-400 mr-1"></i> PDF Todo
                             </button>
-                            <button type="button" onclick="exportAllTraspasosToPdf('whatsapp')" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold rounded-lg">
-                                <i class="fa-brands fa-whatsapp mr-1"></i> WhatsApp
+                            <button type="button" onclick="exportAllTraspasosToPdf('whatsapp', 'MAT')" class="px-3 py-1.5 bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold rounded-lg">
+                                <i class="fa-brands fa-whatsapp mr-1"></i> WA Materiales
                             </button>
-                            <button type="button" onclick="exportAllTraspasosToExcel('mail')" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold rounded-lg">
+                            <button type="button" onclick="exportAllTraspasosToPdf('whatsapp', 'EQ')" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold rounded-lg">
+                                <i class="fa-brands fa-whatsapp mr-1"></i> WA Equipos
+                            </button>
+                            <button type="button" onclick="exportAllTraspasosToExcel('mail', 'ALL')" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold rounded-lg">
                                 <i class="fa-solid fa-envelope mr-1"></i> Mail
                             </button>
                         </div>
@@ -635,10 +641,11 @@
                                 <tr>
                                     <th class="px-4 py-2.5">Fecha / Hora</th>
                                     <th class="px-4 py-2.5">Destino</th>
+                                    <th class="px-4 py-2.5">Tipo</th>
                                     <th class="px-4 py-2.5">Código / Serie</th>
                                     <th class="px-4 py-2.5">Detalle</th>
                                     <th class="px-4 py-2.5 text-center">Cant.</th>
-                                    <th class="px-4 py-2.5 text-right">Comprobante</th>
+                                    <th class="px-4 py-2.5 text-right">Comprobante Individual</th>
                                 </tr>
                             </thead>
                             <tbody id="traspasos-table-body" class="divide-y divide-slate-800/80"></tbody>
@@ -4082,19 +4089,38 @@ Responde ÚNICAMENTE con JSON válido:
 
             const trasBody = document.getElementById('traspasos-table-body');
             if (trasBody) {
-                const tras = cachedMovements.filter(m => m.type === 'TRASPASO');
+                const tras = [...cachedMovements.filter(m => m.type === 'TRASPASO')].reverse();
                 trasBody.innerHTML = tras.length === 0
-                    ? `<tr><td colspan="6" class="px-4 py-6 text-center text-slate-500">Sin traspasos registrados.</td></tr>`
-                    : tras.map(m => `
-                        <tr>
+                    ? `<tr><td colspan="7" class="px-4 py-6 text-center text-slate-500">Sin traspasos registrados.</td></tr>`
+                    : tras.map(m => {
+                        const isEq = m.itemKind === 'EQUIPO' || m.detail === 'Equipo traspasado';
+                        const kindBadge = isEq
+                            ? `<span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-[10px] font-bold">EQUIPO</span>`
+                            : `<span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[10px] font-bold">MATERIAL</span>`;
+                        return `
+                        <tr class="hover:bg-slate-800/40">
                             <td class="px-4 py-2 text-slate-400">${new Date(m.dateISO).toLocaleString('es-AR')}</td>
                             <td class="px-4 py-2 font-bold text-amber-400">${m.ot}</td>
+                            <td class="px-4 py-2">${kindBadge}</td>
                             <td class="px-4 py-2 font-mono text-slate-200">${m.code}</td>
                             <td class="px-4 py-2 text-slate-300">${m.detail}</td>
                             <td class="px-4 py-2 text-center font-bold">${m.qty}</td>
-                            <td class="px-4 py-2 text-right text-emerald-400 font-bold">OK</td>
+                            <td class="px-4 py-2 text-right">
+                                <div class="inline-flex items-center gap-1.5 justify-end">
+                                    <button type="button" onclick="shareSingleTraspaso(${m.id}, 'whatsapp')" class="px-2 py-1 bg-emerald-600/20 hover:bg-emerald-600/35 text-emerald-300 border border-emerald-500/30 rounded-lg text-[11px] font-bold" title="Enviar comprobante por WhatsApp">
+                                        <i class="fa-brands fa-whatsapp"></i>
+                                    </button>
+                                    <button type="button" onclick="shareSingleTraspaso(${m.id}, 'mail')" class="px-2 py-1 bg-blue-600/20 hover:bg-blue-600/35 text-blue-300 border border-blue-500/30 rounded-lg text-[11px] font-bold" title="Enviar comprobante por Mail">
+                                        <i class="fa-solid fa-envelope"></i>
+                                    </button>
+                                    <button type="button" onclick="shareSingleTraspaso(${m.id}, 'pdf')" class="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-rose-300 border border-slate-700 rounded-lg text-[11px] font-bold" title="Descargar comprobante PDF">
+                                        <i class="fa-solid fa-file-pdf"></i>
+                                    </button>
+                                </div>
+                            </td>
                         </tr>
-                    `).join('');
+                    `;
+                    }).join('');
             }
 
             const repBody = document.getElementById('reposiciones-table-body');
@@ -4542,66 +4568,128 @@ Responde ÚNICAMENTE con JSON válido:
 
         function exportRecuperadosToExcel(mode) {
             const headers = ['Fecha', 'OT', 'Serie_MAC', 'Modelo', 'Estado'];
-            const rows = cachedEquipments.filter(e => e.status === 'RECUPERADO').map(e => [e.date || '-', e.ot || '-', e.serial, e.model || '-', e.status]);
+            const rows = cachedEquipments.filter(e => e.status === 'RECUPERADO').map(e => [e.date || '-', e.ot || '-', e.serial, e.model || 'Equipo', e.status]);
             handleExcelOrMail(`Recuperados_${currentAlmacenCode}.csv`, 'Equipos Recuperados [R]', headers, rows, mode);
         }
         function exportRecuperadosToPdf(mode) {
             const headers = ['Fecha', 'OT', 'Serie / MAC', 'Modelo', 'Estado'];
-            const rows = cachedEquipments.filter(e => e.status === 'RECUPERADO').map(e => [e.date || '-', e.ot || '-', e.serial, e.model || '-', e.status]);
+            const rows = cachedEquipments.filter(e => e.status === 'RECUPERADO').map(e => [e.date || '-', e.ot || '-', e.serial, e.model || 'Equipo', e.status]);
             generateAndSharePdf(`Recuperados_${currentAlmacenCode}.pdf`, 'Equipos Recuperados [R]', headers, rows, mode);
         }
 
-        function getAllFallasOrigenRows() {
-            return cachedEquipments
-                .filter(e => e.status === 'FALLA_ORIGEN' || e.isFallaOrigen)
-                .map(e => {
-                    const isReturned = e.status === 'DEVUELTO_DEPOSITO';
-                    const estadoTxt = isReturned ? `DEVUELTO A DEPOSITO (${e.returnedDate || '-'})` : 'PENDIENTE DEVOLUCION';
-                    return [e.date || '-', e.serial, e.model || 'Equipo', e.obs || 'Falla de origen', estadoTxt];
-                });
-        }
         function shareSingleFallaOrigen(serial, mode) {
             const eq = cachedEquipments.find(e => e.serial === serial);
             if (!eq) return;
+            const meta = getPedidoSolicitanteMeta();
             const isReturned = eq.status === 'DEVUELTO_DEPOSITO';
             const estadoTxt = isReturned ? `DEVUELTO A DEPÓSITO (${eq.returnedDate || '-'})` : 'PENDIENTE DEVOLUCIÓN A DEPÓSITO';
-            const meta = getPedidoSolicitanteMeta();
-            const msg = `⚠️ *INFORME EQUIPO FALLA DE ORIGEN*\n` +
-                `• *Almacén / Técnico:* ${meta.almacen} (${meta.legajo})\n` +
+            const msg = `⚠️ *INFORME FALLA DE ORIGEN*\n` +
+                `• *Almacén / Técnico:* ${meta.almacen} (Legajo ${meta.legajo})\n` +
                 `• *Serie / MAC:* *${eq.serial}*\n` +
                 `• *Modelo:* ${eq.model || 'Equipo'}\n` +
+                `• *Observación Falla:* ${eq.obs || 'Falla de origen'}\n` +
                 `• *Fecha Detección:* ${eq.date || '-'}\n` +
-                `• *Detalle Falla:* ${eq.obs || 'Falla de origen'}\n` +
-                `• *Estado Actual:* *${estadoTxt}*`;
+                `• *Estado:* *${estadoTxt}*`;
             if (mode === 'whatsapp') {
                 window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
             } else {
-                window.location.href = `mailto:?subject=${encodeURIComponent(`Informe Falla de Origen - ${eq.serial} (${meta.almacen})`)}&body=${encodeURIComponent(msg)}`;
+                window.location.href = `mailto:?subject=${encodeURIComponent(`Falla de Origen ${eq.serial} - ${meta.almacen}`)}&body=${encodeURIComponent(msg)}`;
             }
         }
         function exportAllFallasOrigenToExcel(mode) {
-            const headers = ['Fecha_Falla', 'Serie_MAC', 'Modelo', 'Observacion_Falla', 'Estado_Deposito'];
-            const rows = getAllFallasOrigenRows();
-            handleExcelOrMail(`Fallas_Origen_${currentAlmacenCode}.csv`, 'Informe Equipos Falla de Origen', headers, rows, mode);
+            const headers = ['Fecha_Falla', 'Serie_MAC', 'Modelo', 'Falla', 'Estado', 'Fecha_Devolucion'];
+            const rows = cachedEquipments
+                .filter(e => e.status === 'FALLA_ORIGEN' || e.isFallaOrigen)
+                .map(e => [
+                    e.date || '-',
+                    e.serial,
+                    e.model || 'Equipo',
+                    e.obs || 'Falla origen',
+                    e.status === 'DEVUELTO_DEPOSITO' ? 'DEVUELTO A DEPOSITO' : 'PENDIENTE DEVOLUCION',
+                    e.returnedDate || '-'
+                ]);
+            handleExcelOrMail(`Fallas_Origen_${currentAlmacenCode}.csv`, 'Informe Fallas de Origen', headers, rows, mode);
         }
         function exportAllFallasOrigenToPdf(mode) {
-            const headers = ['Fecha', 'Serie / MAC', 'Modelo', 'Falla', 'Estado'];
-            const rows = getAllFallasOrigenRows();
-            const meta = getPedidoSolicitanteMeta();
-            const summary = `⚠️ *INFORME EQUIPOS FALLA DE ORIGEN - ${meta.almacen} (${meta.legajo})*\n\n` +
-                rows.map(r => `• *${r[1]}* (${r[2]}) | ${r[3]} -> *${r[4]}*`).join('\n');
-            generateAndSharePdf(`Fallas_Origen_${currentAlmacenCode}.pdf`, 'Informe Equipos Falla de Origen', headers, rows, mode, summary);
+            const headers = ['Fecha', 'Serie/MAC', 'Modelo', 'Falla', 'Estado'];
+            const rows = cachedEquipments
+                .filter(e => e.status === 'FALLA_ORIGEN' || e.isFallaOrigen)
+                .map(e => [
+                    e.date || '-',
+                    e.serial,
+                    e.model || 'Equipo',
+                    e.obs || 'Falla origen',
+                    e.status === 'DEVUELTO_DEPOSITO' ? `DEVUELTO (${e.returnedDate || '-'})` : 'PEND. DEVOLUCIÓN'
+                ]);
+            const summary = `⚠️ *INFORME FALLAS DE ORIGEN - ${currentAlmacenCode}*\n` +
+                rows.map(r => `• *${r[1]}* (${r[2]}) - ${r[3]} -> *${r[4]}*`).join('\n');
+            generateAndSharePdf(`Fallas_Origen_${currentAlmacenCode}.pdf`, 'Informe Fallas de Origen', headers, rows, mode, summary);
         }
 
-        function exportAllTraspasosToExcel(mode) {
-            const headers = ['Fecha', 'Destino', 'Codigo', 'Detalle', 'Cantidad'];
-            const rows = cachedMovements.filter(m => m.type === 'TRASPASO').map(m => [new Date(m.dateISO).toLocaleString('es-AR'), m.ot, m.code, m.detail, m.qty]);
-            handleExcelOrMail(`Traspasos_${currentAlmacenCode}.csv`, 'Traspasos entre Móviles', headers, rows, mode);
+        function getTraspasosFilteredRows(scope = 'ALL') {
+            return cachedMovements
+                .filter(m => m.type === 'TRASPASO')
+                .filter(m => {
+                    const isEq = m.itemKind === 'EQUIPO' || m.detail === 'Equipo traspasado';
+                    if (scope === 'EQ') return isEq;
+                    if (scope === 'MAT') return !isEq;
+                    return true;
+                })
+                .map(m => {
+                    const isEq = m.itemKind === 'EQUIPO' || m.detail === 'Equipo traspasado';
+                    return [new Date(m.dateISO).toLocaleString('es-AR'), m.ot, isEq ? 'EQUIPO' : 'MATERIAL', m.code, m.detail, m.qty];
+                });
         }
-        function exportAllTraspasosToPdf(mode) {
-            const headers = ['Fecha', 'Destino', 'Código', 'Detalle', 'Cant'];
-            const rows = cachedMovements.filter(m => m.type === 'TRASPASO').map(m => [new Date(m.dateISO).toLocaleDateString('es-AR'), m.ot, m.code, m.detail, m.qty]);
-            generateAndSharePdf(`Traspasos_${currentAlmacenCode}.pdf`, 'Traspasos entre Móviles', headers, rows, mode);
+        function shareSingleTraspaso(movId, mode) {
+            const m = cachedMovements.find(x => x.id === movId);
+            if (!m) return;
+            const isEq = m.itemKind === 'EQUIPO' || m.detail === 'Equipo traspasado';
+            const tipoLabel = isEq ? 'EQUIPO SERIALIZADO' : 'MATERIAL SAP';
+            const meta = getPedidoSolicitanteMeta();
+            const dest = String(m.ot || '').replace(/^TRASP->/, '');
+            const fechaStr = new Date(m.dateISO).toLocaleString('es-AR');
+
+            if (mode === 'pdf') {
+                generateAndSharePdf(
+                    `Comprobante_Traspaso_${m.code}_${dest}.pdf`,
+                    `Comprobante de Traspaso (${tipoLabel})`,
+                    ['Origen', 'Destino', 'Tipo', 'Código / Serie', 'Detalle', 'Cant.', 'Fecha'],
+                    [[`${meta.almacen} (${meta.legajo})`, dest, tipoLabel, m.code, m.detail, m.qty, fechaStr]],
+                    'download'
+                );
+                return;
+            }
+
+            const msg = `🔄 *COMPROBANTE DE TRASPASO (${tipoLabel})*\n` +
+                `• *Almacén Origen:* ${meta.almacen} (Legajo ${meta.legajo})\n` +
+                `• *Almacén / Móvil Destino:* *${dest}*\n` +
+                `• *Fecha / Hora:* ${fechaStr}\n` +
+                `• *${isEq ? 'Serie / MAC' : 'Código SAP'}:* *${m.code}*\n` +
+                `• *Detalle:* ${m.detail}\n` +
+                `• *Cantidad:* *${m.qty}*`;
+
+            if (mode === 'whatsapp') {
+                window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+            } else if (mode === 'mail') {
+                window.location.href = `mailto:?subject=${encodeURIComponent(`Comprobante Traspaso ${tipoLabel} - ${meta.almacen} a ${dest}`)}&body=${encodeURIComponent(msg)}`;
+            }
+        }
+        function exportAllTraspasosToExcel(mode, scope = 'ALL') {
+            const headers = ['Fecha', 'Destino', 'Tipo', 'Codigo_Serie', 'Detalle', 'Cantidad'];
+            const rows = getTraspasosFilteredRows(scope);
+            const suffix = scope === 'EQ' ? 'Equipos' : (scope === 'MAT' ? 'Materiales' : 'Completo');
+            const title = `Traspasos ${suffix} entre Móviles`;
+            handleExcelOrMail(`Traspasos_${suffix}_${currentAlmacenCode}.csv`, title, headers, rows, mode);
+        }
+        function exportAllTraspasosToPdf(mode, scope = 'ALL') {
+            const headers = ['Fecha', 'Destino', 'Tipo', 'Código/Serie', 'Detalle', 'Cant'];
+            const rows = getTraspasosFilteredRows(scope);
+            const suffix = scope === 'EQ' ? 'Equipos' : (scope === 'MAT' ? 'Materiales' : 'Completo');
+            const title = `Traspasos ${suffix} entre Móviles`;
+            const meta = getPedidoSolicitanteMeta();
+            const summary = `🔄 *INFORME TRASPASOS (${suffix.toUpperCase()}) - ${meta.almacen} (${meta.legajo})*\n\n` +
+                rows.map(r => `• *${r[1]}* | [${r[2]}] *${r[3]}* (${r[4]}) x*${r[5]}*`).join('\n');
+            generateAndSharePdf(`Traspasos_${suffix}_${currentAlmacenCode}.pdf`, title, headers, rows, mode, summary);
         }
 
         function exportReposicionesToExcel(mode) {
@@ -5068,6 +5156,7 @@ Responde ÚNICAMENTE con JSON válido:
                 return;
             }
             const isMat = !document.getElementById('traspaso-box-material').classList.contains('hidden');
+            let createdMovId = null;
             if (isMat) {
                 const sap = document.getElementById('traspaso-mat-select')?.value;
                 const qty = Math.max(1, parseInt(document.getElementById('traspaso-mat-qty')?.value || '1', 10));
@@ -5075,16 +5164,20 @@ Responde ÚNICAMENTE con JSON válido:
                 if (!mat || mat.stock < qty) return;
                 mat.stock -= qty;
                 await dbPut('materials', mat);
-                await dbPut('movements', { dateISO: new Date().toISOString(), ot: `TRASP->${dest}`, type: 'TRASPASO', code: mat.sap, detail: mat.desc, qty });
+                createdMovId = await dbPut('movements', { dateISO: new Date().toISOString(), ot: `TRASP->${dest}`, type: 'TRASPASO', itemKind: 'MATERIAL', code: mat.sap, detail: mat.desc, qty });
             } else {
                 const serial = document.getElementById('traspaso-eq-select')?.value;
                 if (!serial) return;
+                const eqObj = cachedEquipments.find(e => e.serial === serial);
+                const eqModel = eqObj && eqObj.model ? eqObj.model : 'Equipo';
                 await dbDelete('equipments', serial);
-                await dbPut('movements', { dateISO: new Date().toISOString(), ot: `TRASP->${dest}`, type: 'TRASPASO', code: serial, detail: 'Equipo traspasado', qty: 1 });
+                createdMovId = await dbPut('movements', { dateISO: new Date().toISOString(), ot: `TRASP->${dest}`, type: 'TRASPASO', itemKind: 'EQUIPO', code: serial, detail: `Equipo traspasado (${eqModel})`, qty: 1 });
             }
             closeTraspasoModal();
             await loadAllViews();
-            showToast(`Traspaso a ${dest} registrado.`, 'success');
+            switchTab('historial');
+            switchHistorialSubTab('traspasos');
+            showToast(`Traspaso a ${dest} registrado. Podés enviar su comprobante desde la lista.`, 'success');
         }
 
         function openBajaErrorModal() {
