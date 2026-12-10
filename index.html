@@ -2952,51 +2952,60 @@ Responde ÚNICAMENTE con JSON válido:
         async function handleDriveEquipmentsScreenshotSelected(event) {
             const files = Array.from(event.target.files || []);
             if (files.length === 0) return;
+
+            const apiKey = getSavedGeminiApiKey();
+            if (!apiKey) {
+                showToast('Vinculá tu clave gratuita de Google AI Studio para leer planillas del Drive.', 'warning');
+                openGeminiKeyModal(true);
+                return;
+            }
+
             const banner = document.getElementById('drive-eq-processing-banner');
             if (banner) banner.classList.remove('hidden');
 
             const dataUrls = [];
-            for (const f of files) dataUrls.push(await fileToCompressedDataUrl(f));
+            for (const f of files) dataUrls.push(await fileToCompressedDataUrl(f, 2400));
 
-            const apiKey = getSavedGeminiApiKey();
             const detected = [];
 
-            if (apiKey) {
-                const prompt = `Analiza estas capturas de pantalla del Drive de Equipos (HDE MDQ) asignados al técnico.
-Extrae todas las Series o MACs de equipos y clasifica el "model" mirando la descripción o columna de tipo de equipo en la fila usando EXCLUSIVAMENTE uno de estos valores exactos:
-- "FLOW ANDROID" (si dice Flow Android, Android TV, Skyworth, Kaon, ZTE B866, etc.)
-- "FLOW BOX" (si dice Flow Box, Arris VIP, Sagemcom Flow Box, etc.)
-- "DECO HD" (si dice Deco HD, Pace HD, Motorola HD, etc.)
-- "DECO DCT700" (si dice DCT700, DCT 700, Deco digital básico, etc.)
-- "ONT" (si dice ONT, Huawei HG, ZTE F660/F670, Fiberhome, Nokia)
-- "Extensor" (si dice Extensor, Mesh, WiFi Extender)
-- "Módem 3.1" (si dice DOCSIS 3.1, D3.1, Sagemcom 3890/3896, Technicolor CGA4233, Arris TG3442, etc.)
-- "Módem 3.0" (si dice DOCSIS 3.0, D3.0, Cablemodem 3.0, Sagemcom 3284/3686, Arris TG862/TG1672, Technicolor TC7110/7200, Hitron, o cablemodem estándar)
+            const prompt = `Analiza esta captura de pantalla de la planilla "CONSOLIDADO HDE MDQ" (Drive de Equipos).
+La tabla tiene columnas: Móvil | Estado | Tarea | Almacén | Equipo | Código SAP | MAC | Reposición.
+Lee TODAS las filas verdes que tengan un valor real en la columna "MAC" (ignora las filas donde la celda MAC está vacía).
+Para cada fila con MAC, determina el campo "model" mirando la columna "Equipo" y/o "Código SAP" usando EXCLUSIVAMENTE uno de estos 8 valores exactos:
+- "Módem 3.1" -> si Equipo dice "3,1" o "3.1", o Código SAP es "140100100"
+- "Módem 3.0" -> si Equipo dice "3,0" o "3.0", o Código SAP es "140110058"
+- "FLOW ANDROID" -> si Equipo dice "ANDROID", o Código SAP es "110110019"
+- "FLOW BOX" -> si Equipo dice "FLOW", o Código SAP es "110100361"
+- "DECO HD" -> si Equipo dice "HD"
+- "DECO DCT700" -> si Equipo dice "DCT"
+- "Extensor" -> si Equipo dice "EXTENSOR", o Código SAP es "140111385"
+- "ONT" -> si Equipo dice "ONT", o Código SAP es "140111365"
 
 Responde ÚNICAMENTE con JSON válido:
-{"equipments":[{"serial":"SERIE_O_MAC_EN_MAYUSCULAS","model":"Módem 3.0"}]}`;
+{"equipments":[{"serial":"MAC_O_SERIE_EN_MAYUSCULAS","model":"Módem 3.0"}]}`;
 
-                const res = await callGeminiVisionJSON(apiKey, dataUrls, prompt);
-                if (res && Array.isArray(res.equipments)) {
-                    res.equipments.forEach(eq => {
-                        const ser = String(eq.serial || '').trim().toUpperCase();
-                        if (ser.length >= 5) {
-                            const allowed = ['Módem 3.0', 'Módem 3.1', 'ONT', 'FLOW ANDROID', 'FLOW BOX', 'DECO HD', 'DECO DCT700', 'Extensor'];
-                            const rawM = String(eq.model || '').trim();
-                            let normModel = 'Módem 3.0';
-                            if (allowed.includes(rawM)) normModel = rawM;
-                            else if (/3\.1|d31|3890|3896|4233|3442/i.test(rawM)) normModel = 'Módem 3.1';
-                            else if (/dct\s*700/i.test(rawM)) normModel = 'DECO DCT700';
-                            else if (/android/i.test(rawM)) normModel = 'FLOW ANDROID';
-                            else if (/flow\s*box|box/i.test(rawM)) normModel = 'FLOW BOX';
-                            else if (/deco\s*hd|\bhd\b/i.test(rawM)) normModel = 'DECO HD';
-                            else if (/deco|flow|stb/i.test(rawM)) normModel = 'FLOW ANDROID';
-                            else if (/ont|fibra|ftth/i.test(rawM)) normModel = 'ONT';
-                            else if (/exten|mesh/i.test(rawM)) normModel = 'Extensor';
-                            detected.push({ serial: ser, model: normModel });
-                        }
-                    });
-                }
+            const res = await callGeminiVisionJSON(apiKey, dataUrls, prompt);
+            if (res && Array.isArray(res.equipments)) {
+                res.equipments.forEach(eq => {
+                    const ser = String(eq.serial || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+                    if (ser.length >= 5) {
+                        const allowed = ['Módem 3.0', 'Módem 3.1', 'ONT', 'FLOW ANDROID', 'FLOW BOX', 'DECO HD', 'DECO DCT700', 'Extensor'];
+                        const rawM = String(eq.model || '').trim();
+                        let normModel = 'Módem 3.0';
+                        if (allowed.includes(rawM)) normModel = rawM;
+                        else if (/3[.,]1|d31|140100100/i.test(rawM)) normModel = 'Módem 3.1';
+                        else if (/3[.,]0|d30|140110058/i.test(rawM)) normModel = 'Módem 3.0';
+                        else if (/dct|700/i.test(rawM)) normModel = 'DECO DCT700';
+                        else if (/android|110110019/i.test(rawM)) normModel = 'FLOW ANDROID';
+                        else if (/flow|110100361/i.test(rawM)) normModel = 'FLOW BOX';
+                        else if (/\bhd\b|deco\s*hd/i.test(rawM)) normModel = 'DECO HD';
+                        else if (/ont|140111365/i.test(rawM)) normModel = 'ONT';
+                        else if (/exten|140111385/i.test(rawM)) normModel = 'Extensor';
+                        detected.push({ serial: ser, model: normModel });
+                    }
+                });
+            } else {
+                showToast('No se pudo leer la imagen con IA. Revisá tu clave de Google AI Studio o la nitidez de la captura.', 'error');
             }
 
             if (banner) banner.classList.add('hidden');
