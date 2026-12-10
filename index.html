@@ -2813,6 +2813,14 @@ Responde ÚNICAMENTE con un objeto JSON válido con esta estructura exacta:
         async function handleDriveMaterialsScreenshotSelected(event) {
             const files = Array.from(event.target.files || []);
             if (files.length === 0) return;
+
+            const apiKey = getSavedGeminiApiKey();
+            if (!apiKey) {
+                showToast('Vinculá tu clave gratuita de Google AI Studio para leer planillas del Drive.', 'warning');
+                openGeminiKeyModal(true);
+                return;
+            }
+
             const banner = document.getElementById('drive-mat-processing-banner');
             if (banner) banner.classList.remove('hidden');
             showToast(driveMatCapturePurpose === 'SAP_COMPARE'
@@ -2820,38 +2828,54 @@ Responde ÚNICAMENTE con un objeto JSON válido con esta estructura exacta:
                 : 'Leyendo captura de Reposición Pañol...', 'info');
 
             const dataUrls = [];
-            for (const f of files) dataUrls.push(await fileToCompressedDataUrl(f));
+            for (const f of files) dataUrls.push(await fileToCompressedDataUrl(f, 2400));
 
-            const apiKey = getSavedGeminiApiKey();
             const detected = [];
+            const catalogRef = cachedMaterials.map(m => `${m.sap} | ${m.desc}`).join('\n');
+            const prompt = `Analiza estas capturas de pantalla de la planilla Drive SAP ("PEDIDO DE MATERIALES" / "Stock por sistema actualizado").
+La tabla tiene estas columnas:
+- Columna B ("Material" o "CÓDIGO"): código SAP de 7 a 9 dígitos.
+- Columna D ("DESCRIPCION"): descripción del material.
+- Columna E ("Stock por sistema actualizado"): ESTA es la cantidad numérica que debes extraer (ignora la Columna F "Pedido").
 
-            if (apiKey) {
-                const catalogRef = cachedMaterials.map(m => `${m.sap}: ${m.desc}`).join('\n');
-                const prompt = `Analiza estas capturas de pantalla del Drive / planilla SAP de materiales asignados al móvil.
-Catálogo SAP de referencia:
+Catálogo SAP de referencia de la app (CODIGO_SAP | DESCRIPCION):
 ${catalogRef}
 
-Extrae cada material que aparece con su cantidad numérica (tene en cuenta que el codigo puede figurar como 0100030 o 10100030).
-Responde ÚNICAMENTE con JSON válido:
-{"items":[{"sap":"CODIGO_SAP","qty":10}]}`;
+Regla clave de equivalencia de códigos SAP:
+En la planilla del Drive los códigos suelen tener un prefijo distinto al catálogo (por ejemplo:
+- 50100115/116/117 -> 50500115/116/117
+- 40300046 -> 0300048
+- 40300030 -> 0300030
+- 170600007 -> 70600007
+- 10100033 -> 0100033 | 10100030 -> 0100030 | 10410021 -> 0410021
+- 30500035 -> 0500035
+- 180200012 -> 90200012
+- 211200138 -> 11200138
+- 170400109 -> 70400109
+- 170200010 -> 70200010 | 170200008 -> 70200008 | 170200004 -> 70200004 | 170200005 -> 70200005
+- 170300004 -> 70300004 | 170400063 -> 70400063
+- 170900005/004/013/019/020/092/016/102/122 -> 70900005/004/013/019/020/092/016/102/122
+- 30600012 -> 0600012 | 210500206/207 -> 10500206/207 | 210890001/002 -> 10890001/002
+- 390100103 -> 90100103 | 30700010 -> 0700010 | 20610638 -> 20600217).
 
-                const res = await callGeminiVisionJSON(apiKey, dataUrls, prompt);
-                if (res && Array.isArray(res.items)) {
-                    res.items.forEach(it => {
-                        const mat = findMaterialBySapFlexible(it.sap);
-                        if (mat) {
-                            detected.push({ sap: mat.sap, desc: mat.desc, qty: Math.max(0, Number(it.qty || 0)) });
-                        }
-                    });
-                }
-            } else {
-                const text = await runLocalTesseractOCR(dataUrls);
-                cachedMaterials.forEach(m => {
-                    const altCode = m.sap.startsWith('1') ? '0' + m.sap.slice(1) : m.sap;
-                    if (text.includes(m.sap) || text.includes(altCode)) {
-                        detected.push({ sap: m.sap, desc: m.desc, qty: 1 });
+Extrae TODAS las filas visibles de las secciones HFC, FTTH y BOLSA ABIERTA con el "sap" del Catálogo de referencia y su "qty" de la Columna E ("Stock por sistema").
+Responde ÚNICAMENTE con JSON válido:
+{"items":[{"sap":"CODIGO_SAP_DEL_CATALOGO","qty":38}]}`;
+
+            const res = await callGeminiVisionJSON(apiKey, dataUrls, prompt);
+            if (res && Array.isArray(res.items)) {
+                res.items.forEach(it => {
+                    const mat = findMaterialBySapFlexible(it.sap) ||
+                        cachedMaterials.find(m => it.desc && m.desc.toLowerCase().includes(String(it.desc).toLowerCase().slice(0, 12)));
+                    if (mat) {
+                        const existing = detected.find(d => d.sap === mat.sap);
+                        const q = Math.max(0, Number(it.qty || 0));
+                        if (existing) existing.qty += q;
+                        else detected.push({ sap: mat.sap, desc: mat.desc, qty: q });
                     }
                 });
+            } else {
+                showToast('No se pudo leer la captura del Drive con IA. Verificá tu clave o agregalos manual abajo.', 'warning');
             }
 
             if (banner) banner.classList.add('hidden');
@@ -3026,20 +3050,22 @@ Responde ÚNICAMENTE con JSON válido:
                 <div class="flex items-center justify-between gap-2 bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs">
                     <span class="font-mono font-bold text-emerald-400 truncate">${it.serial}</span>
                     <div class="flex items-center gap-2 shrink-0">
-                        <select onchange="driveEqSessionItems[${idx}].model=this.value" class="bg-slate-900 border border-slate-700 focus:border-emerald-500 rounded-lg px-2 py-1 text-xs font-bold text-white outline-none">
+                        <select onchange="driveEqSessionItems[${idx}].model=this.value" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs font-bold text-white outline-none">
                             ${modelOptions.map(opt => `<option value="${opt}" ${it.model === opt ? 'selected' : ''}>${opt}</option>`).join('')}
                         </select>
-                        <button type="button" onclick="driveEqSessionItems.splice(${idx},1);renderDriveEqDetectedList();" class="text-rose-400 hover:text-rose-300 px-1"><i class="fa-solid fa-trash"></i></button>
+                        <button type="button" onclick="driveEqSessionItems.splice(${idx},1);renderDriveEqDetectedList();" class="text-rose-400 hover:text-rose-300 px-1" title="Eliminar fila">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
                     </div>
                 </div>
             `).join('');
         }
 
         function addManualItemToDriveEqSession() {
-            const serial = (document.getElementById('drive-eq-add-serial')?.value || '').trim().toUpperCase();
+            const ser = (document.getElementById('drive-eq-add-serial')?.value || '').trim().toUpperCase();
             const model = document.getElementById('drive-eq-add-model')?.value || 'Módem 3.0';
-            if (!serial) return;
-            driveEqSessionItems.push({ serial, model });
+            if (!ser) return;
+            driveEqSessionItems.push({ serial: ser, model });
             document.getElementById('drive-eq-add-serial').value = '';
             renderDriveEqDetectedList();
         }
@@ -3049,25 +3075,78 @@ Responde ÚNICAMENTE con JSON válido:
         }
 
         async function confirmDriveEquipmentsRepo() {
-            for (const eq of driveEqSessionItems) {
+            if (driveEqSessionItems.length === 0) {
+                showToast('No hay equipos en la lista para ingresar.', 'warning');
+                return;
+            }
+            for (const it of driveEqSessionItems) {
                 await dbPut('equipments', {
-                    serial: eq.serial,
-                    model: eq.model,
+                    serial: it.serial,
+                    model: it.model,
                     status: 'DISPONIBLE',
                     date: new Date().toLocaleDateString('es-AR')
                 });
                 await dbPut('movements', {
                     dateISO: new Date().toISOString(),
-                    ot: 'DRIVE-EQUIPOS',
+                    ot: 'DRIVE-HDE',
                     type: 'REPOSICION',
-                    code: eq.serial,
-                    detail: `Ingreso ${eq.model}`,
+                    code: it.serial,
+                    detail: `Ingreso ${it.model} (Drive HDE)`,
                     qty: 1
                 });
             }
+            const count = driveEqSessionItems.length;
+            driveEqSessionItems = [];
             closeDriveEqVerifyModal();
             await loadAllViews();
-            showToast(`${driveEqSessionItems.length} equipos ingresados desde Drive.`, 'success');
+            showToast(`${count} equipo(s) ingresados al stock del móvil.`, 'success');
+        }
+
+        function findMaterialBySapFlexible(rawSap) {
+            const clean = String(rawSap || '').trim().replace(/\D/g, '');
+            if (!clean) return null;
+            let mat = cachedMaterials.find(x => x.sap === clean);
+            if (mat) return mat;
+
+            const noLeadingZeros = clean.replace(/^0+/, '');
+            mat = cachedMaterials.find(x =>
+                x.sap.replace(/^0+/, '') === noLeadingZeros ||
+                x.sap === ('1' + clean) ||
+                x.sap === ('10' + noLeadingZeros) ||
+                x.sap === ('1' + noLeadingZeros)
+            );
+            if (mat) return mat;
+
+            // Mapa de equivalencias directas entre planilla Drive SAP y catálogo oficial
+            const DRIVE_TO_CATALOG_SAP = {
+                '50100115': '50500115', '50100116': '50500116', '50100117': '50500117',
+                '40300046': '0300048',  '40300030': '0300030',
+                '10100033': '0100033',  '10100030': '0100030',  '10410021': '0410021',
+                '30500035': '0500035',  '180200012': '90200012',
+                '211200138': '11200138','170400109': '70400109',
+                '20610638': '20600217',
+                '170200010': '70200010','170200008': '70200008',
+                '170200004': '70200004','170200005': '70200005',
+                '170300004': '70300004','170400063': '70400063',
+                '170900005': '70900005','170900004': '70900004','170900013': '70900013',
+                '170900019': '70900019','170900020': '70900020','170900092': '70900092',
+                '170900016': '70900016','170900102': '70900102','170900122': '70900122',
+                '30600012': '0600012',  '210500206': '10500206','210500207': '10500207',
+                '210890001': '10890001','210890002': '10890002',
+                '390100103': '90100103','30700010': '0700010'
+            };
+            if (DRIVE_TO_CATALOG_SAP[clean]) {
+                mat = cachedMaterials.find(x => x.sap === DRIVE_TO_CATALOG_SAP[clean]);
+                if (mat) return mat;
+            }
+
+            // Coincidencia por terminación de 5 dígitos si es única en el catálogo
+            if (clean.length >= 6) {
+                const tail5 = clean.slice(-5);
+                const tailMatches = cachedMaterials.filter(x => x.sap.endsWith(tail5));
+                if (tailMatches.length === 1) return tailMatches[0];
+            }
+            return null;
         }
 
         // =========================================================
