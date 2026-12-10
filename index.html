@@ -4050,20 +4050,34 @@ Responde ÚNICAMENTE con JSON válido:
 
             const falBody = document.getElementById('fallas-origen-table-body');
             if (falBody) {
-                const fals = cachedEquipments.filter(e => e.status === 'FALLA_ORIGEN');
+                const fals = cachedEquipments.filter(e => e.status === 'FALLA_ORIGEN' || e.isFallaOrigen);
                 falBody.innerHTML = fals.length === 0
-                    ? `<tr><td colspan="5" class="px-4 py-6 text-center text-slate-500">Sin equipos con falla de origen.</td></tr>`
-                    : fals.map(e => `
-                        <tr>
+                    ? `<tr><td colspan="5" class="px-4 py-6 text-center text-slate-500">Sin equipos con falla de origen registrados.</td></tr>`
+                    : fals.map(e => {
+                        const isReturned = e.status === 'DEVUELTO_DEPOSITO';
+                        const statusBadge = isReturned
+                            ? `<span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-[10px] font-bold">DEVUELTO A DEPÓSITO (${e.returnedDate || '-'})</span>`
+                            : `<span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[10px] font-bold">PEND. DEVOLUCIÓN</span>`;
+                        return `
+                        <tr class="hover:bg-slate-800/40">
                             <td class="px-4 py-2 text-slate-400">${e.date || '-'}</td>
                             <td class="px-4 py-2 font-mono font-bold text-rose-400">${e.serial}</td>
-                            <td class="px-4 py-2 text-slate-300">${e.model || ''} - ${e.obs || 'Falla origen'}</td>
-                            <td class="px-4 py-2 text-amber-300 font-bold">Pend. Devolución</td>
+                            <td class="px-4 py-2 text-slate-300">${e.model || 'Equipo'} - ${e.obs || 'Falla origen'}</td>
+                            <td class="px-4 py-2">${statusBadge}</td>
                             <td class="px-4 py-2 text-right">
-                                <button type="button" onclick="markRecuperadoDevuelto('${e.serial}')" class="px-2.5 py-1 bg-emerald-600/20 text-emerald-300 border border-emerald-500/30 rounded-lg text-[11px] font-bold">Devuelto</button>
+                                <div class="inline-flex items-center gap-1.5 justify-end">
+                                    <button type="button" onclick="shareSingleFallaOrigen('${e.serial}', 'whatsapp')" class="px-2 py-1 bg-emerald-600/20 hover:bg-emerald-600/35 text-emerald-300 border border-emerald-500/30 rounded-lg text-[11px] font-bold" title="Enviar informe individual por WhatsApp">
+                                        <i class="fa-brands fa-whatsapp"></i>
+                                    </button>
+                                    <button type="button" onclick="shareSingleFallaOrigen('${e.serial}', 'mail')" class="px-2 py-1 bg-blue-600/20 hover:bg-blue-600/35 text-blue-300 border border-blue-500/30 rounded-lg text-[11px] font-bold" title="Enviar informe individual por Mail">
+                                        <i class="fa-solid fa-envelope"></i>
+                                    </button>
+                                    ${!isReturned ? `<button type="button" onclick="markRecuperadoDevuelto('${e.serial}')" class="px-2.5 py-1 bg-amber-600/20 hover:bg-amber-600/35 text-amber-300 border border-amber-500/30 rounded-lg text-[11px] font-bold">Marcar Devuelto</button>` : ''}
+                                </div>
                             </td>
                         </tr>
-                    `).join('');
+                    `;
+                    }).join('');
             }
 
             const trasBody = document.getElementById('traspasos-table-body');
@@ -4207,7 +4221,16 @@ Responde ÚNICAMENTE con JSON válido:
             const eq = cachedEquipments.find(e => e.serial === serial);
             if (!eq) return;
             eq.status = 'DEVUELTO_DEPOSITO';
+            eq.returnedDate = new Date().toLocaleDateString('es-AR');
             await dbPut('equipments', eq);
+            await dbPut('movements', {
+                dateISO: new Date().toISOString(),
+                ot: eq.isFallaOrigen ? 'DEV-FALLA-ORIG' : 'DEV-RECUP',
+                type: 'DEVOLUCION_DEPOSITO',
+                code: eq.serial,
+                detail: `${eq.model || 'Equipo'} devuelto a depósito${eq.obs ? ' (' + eq.obs + ')' : ''}`,
+                qty: 1
+            });
             await loadAllViews();
             showToast(`Equipo ${serial} marcado como devuelto a depósito.`, 'success');
         }
@@ -4481,46 +4504,93 @@ Responde ÚNICAMENTE con JSON válido:
 
         function exportStockToExcel(mode) {
             const headers = ['SAP', 'Tec', 'Descripcion', 'Stock_Actual', 'Stock_Ideal', 'Stock_SAP', 'Dif_SAP'];
-            const rows = cachedMaterials.map(m => [m.sap, m.tech, m.desc, m.stock, m.ideal, m.sapStock || 0, Number(m.stock || 0) - Number(m.sapStock || 0)]);
-            handleExcelOrMail(`Stock_${currentAlmacenCode}.csv`, 'Inventario de Stock', headers, rows, mode);
+            const rows = cachedMaterials.map(m => [
+                m.sap,
+                m.tech,
+                m.desc,
+                Number(m.stock || 0),
+                Number(m.ideal || 0),
+                Number(m.sapStock || 0),
+                Number(m.stock || 0) - Number(m.sapStock || 0)
+            ]);
+            handleExcelOrMail(`Stock_Movil_${currentAlmacenCode}.csv`, 'Inventario de Materiales', headers, rows, mode);
         }
         function exportStockToPdf(mode) {
             const headers = ['SAP', 'Tec', 'Descripción', 'Actual', 'Ideal', 'SAP', 'Dif'];
-            const rows = cachedMaterials.filter(m => m.stock > 0 || m.ideal > 0 || (m.sapStock || 0) > 0).map(m => [m.sap, m.tech, m.desc, m.stock, m.ideal, m.sapStock || 0, Number(m.stock || 0) - Number(m.sapStock || 0)]);
-            generateAndSharePdf(`Stock_${currentAlmacenCode}.pdf`, 'Inventario de Stock', headers, rows, mode);
+            const rows = cachedMaterials.map(m => [
+                m.sap,
+                m.tech,
+                m.desc,
+                Number(m.stock || 0),
+                Number(m.ideal || 0),
+                Number(m.sapStock || 0),
+                Number(m.stock || 0) - Number(m.sapStock || 0)
+            ]);
+            generateAndSharePdf(`Stock_Movil_${currentAlmacenCode}.pdf`, 'Inventario de Materiales', headers, rows, mode);
         }
 
         function exportMovimientosToExcel(mode) {
-            const headers = ['Fecha', 'OT_Ref', 'Tipo', 'Codigo', 'Detalle', 'Cantidad'];
-            const rows = cachedMovements.map(m => [new Date(m.dateISO).toLocaleString('es-AR'), m.ot, m.type, m.code, m.detail, m.qty]);
+            const headers = ['Fecha', 'OT_Ref', 'Tipo', 'Codigo_Serie', 'Detalle', 'Cantidad'];
+            const rows = cachedMovements.map(m => [new Date(m.dateISO).toLocaleString('es-AR'), m.ot || '-', m.type, m.code, m.detail, m.qty]);
             handleExcelOrMail(`Movimientos_${currentAlmacenCode}.csv`, 'Historial de Movimientos', headers, rows, mode);
         }
         function exportMovimientosToPdf(mode) {
-            const headers = ['Fecha', 'OT', 'Tipo', 'Código', 'Detalle', 'Cant'];
-            const rows = cachedMovements.map(m => [new Date(m.dateISO).toLocaleDateString('es-AR'), m.ot, m.type, m.code, m.detail, m.qty]);
+            const headers = ['Fecha', 'OT/Ref', 'Tipo', 'Código', 'Detalle', 'Cant'];
+            const rows = cachedMovements.map(m => [new Date(m.dateISO).toLocaleDateString('es-AR'), m.ot || '-', m.type, m.code, m.detail, m.qty]);
             generateAndSharePdf(`Movimientos_${currentAlmacenCode}.pdf`, 'Historial de Movimientos', headers, rows, mode);
         }
 
         function exportRecuperadosToExcel(mode) {
             const headers = ['Fecha', 'OT', 'Serie_MAC', 'Modelo', 'Estado'];
-            const rows = cachedEquipments.filter(e => e.status === 'RECUPERADO').map(e => [e.date, e.ot, e.serial, e.model || '', e.status]);
-            handleExcelOrMail(`Recuperados_${currentAlmacenCode}.csv`, 'Equipos Recuperados', headers, rows, mode);
+            const rows = cachedEquipments.filter(e => e.status === 'RECUPERADO').map(e => [e.date || '-', e.ot || '-', e.serial, e.model || '-', e.status]);
+            handleExcelOrMail(`Recuperados_${currentAlmacenCode}.csv`, 'Equipos Recuperados [R]', headers, rows, mode);
         }
         function exportRecuperadosToPdf(mode) {
-            const headers = ['Fecha', 'OT', 'Serie / MAC', 'Estado'];
-            const rows = cachedEquipments.filter(e => e.status === 'RECUPERADO').map(e => [e.date, e.ot, e.serial, e.status]);
-            generateAndSharePdf(`Recuperados_${currentAlmacenCode}.pdf`, 'Equipos Recuperados', headers, rows, mode);
+            const headers = ['Fecha', 'OT', 'Serie / MAC', 'Modelo', 'Estado'];
+            const rows = cachedEquipments.filter(e => e.status === 'RECUPERADO').map(e => [e.date || '-', e.ot || '-', e.serial, e.model || '-', e.status]);
+            generateAndSharePdf(`Recuperados_${currentAlmacenCode}.pdf`, 'Equipos Recuperados [R]', headers, rows, mode);
         }
 
+        function getAllFallasOrigenRows() {
+            return cachedEquipments
+                .filter(e => e.status === 'FALLA_ORIGEN' || e.isFallaOrigen)
+                .map(e => {
+                    const isReturned = e.status === 'DEVUELTO_DEPOSITO';
+                    const estadoTxt = isReturned ? `DEVUELTO A DEPOSITO (${e.returnedDate || '-'})` : 'PENDIENTE DEVOLUCION';
+                    return [e.date || '-', e.serial, e.model || 'Equipo', e.obs || 'Falla de origen', estadoTxt];
+                });
+        }
+        function shareSingleFallaOrigen(serial, mode) {
+            const eq = cachedEquipments.find(e => e.serial === serial);
+            if (!eq) return;
+            const isReturned = eq.status === 'DEVUELTO_DEPOSITO';
+            const estadoTxt = isReturned ? `DEVUELTO A DEPÓSITO (${eq.returnedDate || '-'})` : 'PENDIENTE DEVOLUCIÓN A DEPÓSITO';
+            const meta = getPedidoSolicitanteMeta();
+            const msg = `⚠️ *INFORME EQUIPO FALLA DE ORIGEN*\n` +
+                `• *Almacén / Técnico:* ${meta.almacen} (${meta.legajo})\n` +
+                `• *Serie / MAC:* *${eq.serial}*\n` +
+                `• *Modelo:* ${eq.model || 'Equipo'}\n` +
+                `• *Fecha Detección:* ${eq.date || '-'}\n` +
+                `• *Detalle Falla:* ${eq.obs || 'Falla de origen'}\n` +
+                `• *Estado Actual:* *${estadoTxt}*`;
+            if (mode === 'whatsapp') {
+                window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+            } else {
+                window.location.href = `mailto:?subject=${encodeURIComponent(`Informe Falla de Origen - ${eq.serial} (${meta.almacen})`)}&body=${encodeURIComponent(msg)}`;
+            }
+        }
         function exportAllFallasOrigenToExcel(mode) {
-            const headers = ['Fecha', 'Serie_MAC', 'Modelo', 'Observacion'];
-            const rows = cachedEquipments.filter(e => e.status === 'FALLA_ORIGEN').map(e => [e.date, e.serial, e.model || '', e.obs || '']);
-            handleExcelOrMail(`Fallas_Origen_${currentAlmacenCode}.csv`, 'Fallas de Origen', headers, rows, mode);
+            const headers = ['Fecha_Falla', 'Serie_MAC', 'Modelo', 'Observacion_Falla', 'Estado_Deposito'];
+            const rows = getAllFallasOrigenRows();
+            handleExcelOrMail(`Fallas_Origen_${currentAlmacenCode}.csv`, 'Informe Equipos Falla de Origen', headers, rows, mode);
         }
         function exportAllFallasOrigenToPdf(mode) {
-            const headers = ['Fecha', 'Serie / MAC', 'Modelo', 'Falla'];
-            const rows = cachedEquipments.filter(e => e.status === 'FALLA_ORIGEN').map(e => [e.date, e.serial, e.model || '', e.obs || '']);
-            generateAndSharePdf(`Fallas_Origen_${currentAlmacenCode}.pdf`, 'Fallas de Origen', headers, rows, mode);
+            const headers = ['Fecha', 'Serie / MAC', 'Modelo', 'Falla', 'Estado'];
+            const rows = getAllFallasOrigenRows();
+            const meta = getPedidoSolicitanteMeta();
+            const summary = `⚠️ *INFORME EQUIPOS FALLA DE ORIGEN - ${meta.almacen} (${meta.legajo})*\n\n` +
+                rows.map(r => `• *${r[1]}* (${r[2]}) | ${r[3]} -> *${r[4]}*`).join('\n');
+            generateAndSharePdf(`Fallas_Origen_${currentAlmacenCode}.pdf`, 'Informe Equipos Falla de Origen', headers, rows, mode, summary);
         }
 
         function exportAllTraspasosToExcel(mode) {
@@ -5071,9 +5141,18 @@ Responde ÚNICAMENTE con JSON válido:
             const eq = cachedEquipments.find(e => e.serial === selectedFallaSerial);
             if (!eq) return;
             eq.status = 'FALLA_ORIGEN';
+            eq.isFallaOrigen = true;
             eq.obs = (document.getElementById('falla-origen-obs-input')?.value || '').trim();
             eq.date = new Date().toLocaleDateString('es-AR');
             await dbPut('equipments', eq);
+            await dbPut('movements', {
+                dateISO: new Date().toISOString(),
+                ot: 'FALLA-ORIGEN',
+                type: 'FALLA_ORIGEN',
+                code: eq.serial,
+                detail: `${eq.model || 'Equipo'}${eq.obs ? ' - ' + eq.obs : ''}`,
+                qty: 1
+            });
             closeFallaOrigenModal();
             await loadAllViews();
             showToast(`Equipo ${eq.serial} marcado por falla de origen.`, 'warning');
