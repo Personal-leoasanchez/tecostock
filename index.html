@@ -2075,7 +2075,7 @@
 
         function getSavedGeminiApiKey() {
             try {
-                return (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim();
+                return (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim().replace(/^["']|["']$/g, '');
             } catch (e) {
                 return '';
             }
@@ -2540,6 +2540,7 @@
         }
 
         async function callGeminiVisionJSON(apiKey, dataUrls, promptText) {
+            const cleanKey = String(apiKey || '').trim().replace(/^["']|["']$/g, '');
             const parts = [{ text: promptText }];
             for (const url of dataUrls) {
                 const base64 = url.split(',')[1];
@@ -2552,19 +2553,20 @@
                     });
                 }
             }
-            const modelsToTry = [activeGeminiModel, 'gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
-            const uniqueModels = [...new Set(modelsToTry)];
-            for (const model of uniqueModels) {
+            const discovered = await discoverAvailableGeminiModels(cleanKey);
+            const modelsToTry = [...new Set([activeGeminiModel, ...discovered, 'gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'])];
+            let lastApiError = '';
+
+            for (const model of modelsToTry.slice(0, 6)) {
                 try {
-                    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+                    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(cleanKey)}`;
                     const resp = await fetch(url, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({
                             contents: [{ parts }],
                             generationConfig: {
-                                temperature: 0.1,
-                                responseMimeType: 'application/json'
+                                temperature: 0.1
                             }
                         })
                     });
@@ -2573,10 +2575,20 @@
                         activeGeminiModel = model;
                         try { localStorage.setItem(GEMINI_MODEL_STORAGE, model); } catch (e) {}
                         const rawTxt = data.candidates[0].content.parts[0].text.trim();
-                        const cleaned = rawTxt.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+                        const jsonMatch = rawTxt.match(/\{[\s\S]*\}/);
+                        const cleaned = jsonMatch ? jsonMatch[0] : rawTxt.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
                         return JSON.parse(cleaned);
                     }
-                } catch (err) {}
+                    if (data && data.error && data.error.message) {
+                        lastApiError = data.error.message;
+                    }
+                } catch (err) {
+                    lastApiError = err.message || 'Error de conexión';
+                }
+            }
+            if (lastApiError) {
+                console.warn('Gemini Vision error:', lastApiError);
+                callGeminiVisionJSON.lastError = lastApiError;
             }
             return null;
         }
@@ -2692,9 +2704,9 @@ Catálogo SAP de referencia:
 ${catalogRef}
 
 Extrae:
-1. "ot": el número de Orden de Trabajo principal de esta captura (solo dígitos, ej: "07004972").
-2. "materials": lista de materiales consumidos en esta OT con {"sap": "codigo SAP exacto", "qty": numero_entero}. Si ves la descripción y coincide con el catálogo SAP de referencia, usa el código SAP exacto del catálogo (tene en cuenta que los códigos SAP pueden aparecer con un 1 delante como 10100030 o sin el 1 inicial como 0100030).
-3. "equipments": lista de equipos serializados con {"serial": "SERIE_O_MAC_EN_MAYUSCULAS", "type": "C" o "R"} ("C" si es Consumo/Instalado, "R" si es Retiro/Recuperado).
+1. "ot": el número de Orden de Trabajo principal de esta captura (en la barra superior azul, solo dígitos, ej: "07108177").
+2. "materials": lista de materiales consumidos en "Requiere Materiales" con {"sap": "codigo SAP exacto", "qty": numero_entero}. Usa el código SAP exacto del catálogo.
+3. "equipments": lista de equipos en "Materiales Serializables" con {"serial": "SERIE_O_MAC_EN_MAYUSCULAS", "type": "C" o "R"} ("C" si el botón azul dice C, "R" si el botón azul dice R).
 
 Responde ÚNICAMENTE con un objeto JSON válido con esta estructura exacta:
 {"ot":"...","materials":[{"sap":"...","qty":1}],"equipments":[{"serial":"...","type":"C"}]}`;
@@ -2722,7 +2734,18 @@ Responde ÚNICAMENTE con un objeto JSON válido con esta estructura exacta:
                         });
                     }
                 } else {
-                    showToast('No se pudo leer con IA. Revisá tu clave de Google AI Studio o cargalo manual.', 'warning');
+                    const reason = callGeminiVisionJSON.lastError ? ` (${callGeminiVisionJSON.lastError.slice(0, 75)})` : '';
+                    showToast(`IA sin respuesta${reason}. Usando respaldo OCR local...`, 'warning');
+                    const ocrText = await runLocalTesseractOCR([dataUrl]);
+                    if (otProcessingAborted) return;
+                    const otMatch = ocrText.match(/\b0\d{7,8}\b/);
+                    if (otMatch) detectedOT = otMatch[0];
+                    cachedMaterials.forEach(mat => {
+                        const altCode = mat.sap.startsWith('1') ? '0' + mat.sap.slice(1) : mat.sap;
+                        if (ocrText.includes(mat.sap) || ocrText.includes(altCode)) {
+                            detectedMaterials.push({ sap: mat.sap, desc: mat.desc, qty: 1 });
+                        }
+                    });
                 }
             } else {
                 const ocrText = await runLocalTesseractOCR([dataUrl]);
