@@ -2870,7 +2870,7 @@ Responde ÚNICAMENTE con JSON válido:
                     if (mat) {
                         const existing = detected.find(d => d.sap === mat.sap);
                         const q = Math.max(0, Number(it.qty || 0));
-                        if (existing) existing.qty += q;
+                        if (existing) existing.qty = Math.max(existing.qty, q);
                         else detected.push({ sap: mat.sap, desc: mat.desc, qty: q });
                     }
                 });
@@ -2960,17 +2960,29 @@ Responde ÚNICAMENTE con JSON válido:
         }
 
         async function applyDriveMaterialsAsStockSap() {
+            if (!driveMatSessionItems || driveMatSessionItems.length === 0) {
+                showToast('No hay ítems detectados para actualizar Stock SAP.', 'warning');
+                return;
+            }
             const map = {};
-            driveMatSessionItems.forEach(it => { map[it.sap] = Number(it.qty || 0); });
-            for (const mat of cachedMaterials) {
-                mat.sapStock = map[mat.sap] !== undefined ? map[mat.sap] : 0;
+            driveMatSessionItems.forEach(it => {
+                map[String(it.sap).trim()] = Math.max(0, Number(it.qty || 0));
+            });
+            const freshMaterials = await dbGetAll('materials');
+            const targetList = freshMaterials.length > 0 ? freshMaterials : cachedMaterials;
+            for (const mat of targetList) {
+                const key = String(mat.sap).trim();
+                mat.sapStock = Object.prototype.hasOwnProperty.call(map, key) ? map[key] : 0;
                 await dbPut('materials', mat);
             }
+            cachedMaterials = targetList;
             closeDriveMatVerifyModal();
             await loadAllViews();
             const syncLbl = document.getElementById('realsap-last-sync-label');
-            if (syncLbl) syncLbl.textContent = `Última sincronización Drive SAP: ${new Date().toLocaleString('es-AR')}`;
-            showToast('Stock SAP actualizado. Compará diferencias en Información -> Reporte Real SAP.', 'success');
+            if (syncLbl) syncLbl.textContent = `Última sincronización Drive SAP: ${new Date().toLocaleString('es-AR')} (${driveMatSessionItems.length} ítems)`;
+            switchTab('historial');
+            switchHistorialSubTab('realsap');
+            showToast(`Stock SAP actualizado (${driveMatSessionItems.length} materiales sincronizados).`, 'success');
         }
 
         async function handleDriveEquipmentsScreenshotSelected(event) {
