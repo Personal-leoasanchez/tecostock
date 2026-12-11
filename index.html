@@ -2583,6 +2583,7 @@
         // 5. VINCULACIÓN IA (GEMINI VISION) Y LECTURA DE OTs
         // =========================================================
         const GEMINI_KEY_STORAGE = 'tecostock_gemini_api_key_v1';
+        const GEMINI_MODEL_STORAGE = 'tecostock_gemini_active_model_v1';
         let currentOTSession = { otNumber: '', materials: [], equipments: [] };
         let pendingOTImagesQueue = [];
         let pendingOTQueueTotal = 0;
@@ -2635,6 +2636,7 @@
 
         function clearGeminiApiKey() {
             localStorage.removeItem(GEMINI_KEY_STORAGE);
+            localStorage.removeItem(GEMINI_MODEL_STORAGE);
             updateGeminiStatusUI();
             closeGeminiKeyModal();
             showToast('Clave de IA desvinculada.', 'info');
@@ -2645,26 +2647,48 @@
             showToast('Usando lector OCR local de respaldo.', 'info');
         }
 
-        async function resolveActiveGeminiModel(apiKey) {
+        async function getCandidateGeminiModels(apiKey) {
+            const fallbackList = [
+                'gemini-2.5-flash',
+                'gemini-2.0-flash',
+                'gemini-2.5-pro',
+                'gemini-3-flash-preview',
+                'gemini-3.5-flash',
+                'gemini-1.5-flash'
+            ];
             try {
                 const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
-                if (!res.ok) return 'gemini-2.5-flash';
+                if (!res.ok) return fallbackList;
                 const data = await res.json();
-                const validVisionPattern = /^models\/gemini-(2\.5|2\.0|1\.5)-(flash|pro)(-lite|-001|-latest)?$/i;
-                const models = (data.models || []).filter(m =>
-                    Array.isArray(m.supportedGenerationMethods) &&
-                    m.supportedGenerationMethods.includes('generateContent') &&
-                    validVisionPattern.test(m.name)
-                );
-                const preferred =
-                    models.find(m => /^models\/gemini-2\.5-flash$/i.test(m.name)) ||
-                    models.find(m => /^models\/gemini-2\.0-flash$/i.test(m.name)) ||
-                    models.find(m => /^models\/gemini-2\.5-flash-lite$/i.test(m.name)) ||
-                    models.find(m => /^models\/gemini-1\.5-flash$/i.test(m.name)) ||
-                    models[0];
-                return preferred ? preferred.name.replace('models/', '') : 'gemini-2.5-flash';
+                const forbidden = /(tts|audio|image|imagen|veo|embedding|aqa|bisociative|robotics|computer-use|deep-research|live)/i;
+                const apiModels = (data.models || [])
+                    .filter(m =>
+                        Array.isArray(m.supportedGenerationMethods) &&
+                        m.supportedGenerationMethods.includes('generateContent') &&
+                        /gemini/i.test(m.name) &&
+                        !forbidden.test(m.name)
+                    )
+                    .map(m => m.name.replace('models/', ''));
+
+                const prioritized = [];
+                const preferredOrder = [
+                    'gemini-2.5-flash',
+                    'gemini-3-flash-preview',
+                    'gemini-3.5-flash',
+                    'gemini-2.0-flash',
+                    'gemini-2.5-pro',
+                    'gemini-2.5-flash-lite',
+                    'gemini-2.0-flash-lite'
+                ];
+                for (const p of preferredOrder) {
+                    if (apiModels.includes(p) && !prioritized.includes(p)) prioritized.push(p);
+                }
+                for (const m of apiModels) {
+                    if (!prioritized.includes(m)) prioritized.push(m);
+                }
+                return prioritized.length ? prioritized : fallbackList;
             } catch (e) {
-                return 'gemini-2.5-flash';
+                return fallbackList;
             }
         }
 
@@ -2676,25 +2700,45 @@
                 return;
             }
             if (fb) {
-                fb.textContent = 'Verificando conexión con Google AI Studio...';
+                fb.textContent = 'Buscando modelo compatible en tu cuenta de Google AI Studio...';
                 fb.className = 'text-[11px] font-semibold text-center rounded-xl p-2.5 bg-blue-950/60 text-blue-300';
                 fb.classList.remove('hidden');
             }
             try {
-                const model = await resolveActiveGeminiModel(raw);
-                const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(raw)}`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ contents: [{ parts: [{ text: 'OK' }] }] })
-                });
-                if (!res.ok) {
-                    const errJson = await res.json().catch(() => ({}));
-                    throw new Error(errJson?.error?.message || `Error HTTP ${res.status}`);
+                const candidates = await getCandidateGeminiModels(raw);
+                let workingModel = '';
+                let lastErrorMsg = '';
+
+                for (const model of candidates) {
+                    try {
+                        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(raw)}`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                contents: [{ parts: [{ text: 'Responde OK' }] }],
+                                generationConfig: { responseModalities: ['TEXT'], maxOutputTokens: 10 }
+                            })
+                        });
+                        if (res.ok) {
+                            workingModel = model;
+                            break;
+                        }
+                        const errJson = await res.json().catch(() => ({}));
+                        lastErrorMsg = errJson?.error?.message || `HTTP ${res.status}`;
+                    } catch (e) {
+                        lastErrorMsg = e.message;
+                    }
                 }
+
+                if (!workingModel) {
+                    throw new Error(lastErrorMsg || 'Ningún modelo aceptó la clave.');
+                }
+
                 localStorage.setItem(GEMINI_KEY_STORAGE, raw);
+                localStorage.setItem(GEMINI_MODEL_STORAGE, workingModel);
                 updateGeminiStatusUI();
                 if (fb) {
-                    fb.textContent = `¡IA vinculada correctamente (${model})!`;
+                    fb.textContent = `¡IA vinculada correctamente (${workingModel})!`;
                     fb.className = 'text-[11px] font-semibold text-center rounded-xl p-2.5 bg-emerald-950/80 text-emerald-300';
                 }
                 setTimeout(() => closeGeminiKeyModal(), 900);
@@ -2839,29 +2883,48 @@
         async function callGeminiVisionJSON(base64DataUrls, promptText) {
             const apiKey = getGeminiApiKey();
             if (!apiKey) throw new Error('NO_API_KEY');
-            const model = await resolveActiveGeminiModel(apiKey);
+            const savedModel = localStorage.getItem(GEMINI_MODEL_STORAGE);
+            const candidates = await getCandidateGeminiModels(apiKey);
+            const orderedModels = savedModel
+                ? [savedModel, ...candidates.filter(m => m !== savedModel)]
+                : candidates;
+
             const parts = [{ text: promptText }];
             for (const dataUrl of base64DataUrls) {
                 const cleanB64 = dataUrl.split(',')[1];
                 parts.push({ inline_data: { mime_type: 'image/jpeg', data: cleanB64 } });
             }
-            const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    contents: [{ parts }],
-                    generationConfig: { temperature: 0.1 }
-                })
-            });
-            if (!res.ok) {
-                const errObj = await res.json().catch(() => ({}));
-                throw new Error(errObj?.error?.message || `HTTP ${res.status}`);
+
+            let lastError = 'No se pudo conectar con Gemini Vision';
+            for (const model of orderedModels) {
+                try {
+                    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            contents: [{ parts }],
+                            generationConfig: { temperature: 0.1 }
+                        })
+                    });
+                    if (!res.ok) {
+                        const errObj = await res.json().catch(() => ({}));
+                        lastError = errObj?.error?.message || `HTTP ${res.status}`;
+                        continue;
+                    }
+                    const data = await res.json();
+                    const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+                    const jsonMatch = rawText.match(/\{[\s\S]*\}/);
+                    if (!jsonMatch) {
+                        lastError = 'Respuesta sin JSON válido';
+                        continue;
+                    }
+                    localStorage.setItem(GEMINI_MODEL_STORAGE, model);
+                    return JSON.parse(jsonMatch[0]);
+                } catch (e) {
+                    lastError = e.message;
+                }
             }
-            const data = await res.json();
-            const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-            const jsonMatch = rawText.match(/\{[\s\S]*\}/);
-            if (!jsonMatch) throw new Error('Respuesta sin JSON válido');
-            return JSON.parse(jsonMatch[0]);
+            throw new Error(lastError);
         }
 
         async function parseOTWithLocalOCR(dataUrl) {
