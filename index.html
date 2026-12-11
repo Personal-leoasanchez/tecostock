@@ -86,6 +86,9 @@
                 <button type="button" id="nav-btn-admin-gen" onclick="openAdminActivationModal()" class="hidden px-3.5 py-2 rounded-lg text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40 hover:bg-amber-500/30 transition-all flex items-center gap-1.5 whitespace-nowrap">
                     <i class="fa-solid fa-shield-halved"></i> Habilitar Equipo
                 </button>
+                <button type="button" id="nav-btn-super-panel" onclick="returnToSupervisorHome()" class="hidden px-3.5 py-2 rounded-lg text-xs font-bold bg-blue-500/20 text-blue-300 border border-blue-500/40 hover:bg-blue-500/30 transition-all flex items-center gap-1.5 whitespace-nowrap">
+                    <i class="fa-solid fa-user-tie"></i> Panel Supervisor
+                </button>
                 <button type="button" id="nav-btn-super-auth" onclick="openSupervisorAuthModal()" class="hidden px-3.5 py-2 rounded-lg text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/30 transition-all flex items-center gap-1.5 whitespace-nowrap">
                     <i class="fa-solid fa-file-signature"></i> Autorizar EPP/Herr.
                 </button>
@@ -93,121 +96,171 @@
         </div>
     </header>
 
-    <!-- Contenido Principal -->
-    <main class="max-w-7xl mx-auto px-4 py-6 w-full flex-grow space-y-6">
+    <!-- ========================================================= -->
+    <!-- VISTA EXCLUSIVA PARA SUPERVISORES (VISOR + AUTORIZACIONES)-->
+    <!-- ========================================================= -->
+    <section id="view-supervisor-home" class="hidden max-w-7xl mx-auto px-4 py-6 w-full flex-grow space-y-6">
+        <!-- Cabecera Supervisor -->
+        <div class="bg-gradient-to-r from-slate-900 via-slate-900 to-emerald-950/40 border border-emerald-500/40 rounded-2xl p-6 shadow-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div class="space-y-1">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[11px] font-bold uppercase tracking-wider">
+                    <i class="fa-solid fa-user-tie"></i> Modo Supervisor RB68
+                </span>
+                <h2 id="super-home-welcome-title" class="text-lg font-extrabold text-white">Panel de Supervisión y Visor de Informes</h2>
+                <p class="text-xs text-slate-400">Cargá el informe enviado por un técnico para visualizarlo igual que en la app o gestioná solicitudes de EPP / Herramientas.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+                <button type="button" onclick="openSupervisorAuthModal()" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-xl shadow-lg shadow-emerald-600/20 flex items-center gap-2 transition-all">
+                    <i class="fa-solid fa-file-signature"></i> Autorizar EPP / Herramientas
+                </button>
+                <button type="button" onclick="toggleSupervisorTechModePreview()" id="super-toggle-tech-view-btn" class="px-3.5 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold rounded-xl border border-slate-700 flex items-center gap-1.5 transition-all" title="Alternar vista de pruebas">
+                    <i class="fa-solid fa-mobile-screen"></i> Vista Técnico (Pruebas)
+                </button>
+            </div>
+        </div>
 
-        <!-- ========================================================= -->
-        <!-- PESTAÑA 1: CARGAR OT (GEMINI VISION + CÁMARA + MANUAL)    -->
-        <!-- ========================================================= -->
-        <section id="view-cargar" class="space-y-6">
-            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-5">
-                <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                    <div>
-                        <h2 class="text-base font-bold text-white flex items-center gap-2">
-                            <i class="fa-solid fa-file-invoice text-blue-500"></i> Descarga de Materiales por OT
-                        </h2>
-                        <p class="text-xs text-slate-400 mt-0.5">Sacá foto en vivo o subí captura de la descarga de materiales para leer N° de OT, códigos SAP, cantidades y series/MACs.</p>
-                    </div>
-                    <div class="flex flex-wrap items-center gap-2">
-                        <button type="button" id="gemini-status-btn" onclick="openGeminiKeyModal(true)" class="px-3.5 py-2.5 bg-slate-800 hover:bg-slate-700 text-amber-300 text-xs font-bold rounded-xl border border-amber-500/40 transition-all flex items-center gap-1.5 shadow" title="Vincular tu cuenta gratuita de Google AI Studio">
-                            <i class="fa-solid fa-wand-magic-sparkles"></i> <span id="gemini-status-btn-text">Vincular IA</span>
-                        </button>
-                        <button type="button" onclick="openManualOTModal()" class="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold rounded-xl border border-slate-700 transition-all flex items-center gap-2 shadow">
-                            <i class="fa-solid fa-keyboard text-blue-400"></i> Carga Manual OT
-                        </button>
-                    </div>
+        <!-- Zona de Carga de Informes del Técnico -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                        <i class="fa-solid fa-folder-open text-blue-400"></i> Abrir Informe de Técnico
+                    </h3>
+                    <p class="text-xs text-slate-400 mt-0.5">Seleccioná el archivo <strong class="text-slate-200">Copia de Seguridad (.json)</strong> o <strong class="text-slate-200">Reporte Excel (.csv)</strong> que te envió el técnico por WhatsApp o Mail.</p>
                 </div>
-
-                <!-- Botones de Captura -->
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div onclick="requestOTActionWithGeminiCheck('camera')" class="border-2 border-dashed border-slate-700 hover:border-blue-500 bg-slate-950/60 hover:bg-slate-950 rounded-2xl p-7 text-center cursor-pointer transition-all flex flex-col items-center justify-center gap-3 group">
-                        <div class="w-14 h-14 rounded-2xl bg-blue-600/15 text-blue-400 group-hover:scale-110 flex items-center justify-center text-2xl transition-all">
-                            <i class="fa-solid fa-camera"></i>
-                        </div>
-                        <div>
-                            <h3 class="text-sm font-bold text-white">Sacar Foto con Cámara</h3>
-                            <p class="text-xs text-slate-400 mt-0.5">Abre la cámara del dispositivo en vivo</p>
-                        </div>
-                    </div>
-
-                    <div onclick="requestOTActionWithGeminiCheck('gallery')" class="border-2 border-dashed border-slate-700 hover:border-emerald-500 bg-slate-950/60 hover:bg-slate-950 rounded-2xl p-7 text-center cursor-pointer transition-all flex flex-col items-center justify-center gap-3 group">
-                        <div class="w-14 h-14 rounded-2xl bg-emerald-600/15 text-emerald-400 group-hover:scale-110 flex items-center justify-center text-2xl transition-all">
-                            <i class="fa-solid fa-images"></i>
-                        </div>
-                        <div>
-                            <h3 class="text-sm font-bold text-white">Subir Capturas de Galería</h3>
-                            <p class="text-xs text-slate-400 mt-0.5">Permite seleccionar una o varias capturas de la OT</p>
-                        </div>
-                    </div>
-                    <input type="file" id="ot-gallery-input" accept="image/*" multiple class="hidden" onchange="handleOTImagesSelected(event)">
-                    <input type="file" id="ot-native-camera-input" accept="image/*" capture="environment" class="hidden" onchange="handleOTImagesSelected(event)">
-                    <input type="file" id="barcode-native-camera-input" accept="image/*" capture="environment" class="hidden" onchange="handleBarcodeNativeCameraSelected(event)">
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" onclick="document.getElementById('super-report-file-input').click()" class="px-4 py-2.5 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded-xl shadow flex items-center gap-2 transition-all">
+                        <i class="fa-solid fa-file-import"></i> Cargar Archivo de Informe (.json / .csv)
+                    </button>
+                    <input type="file" id="super-report-file-input" accept=".json,.csv,application/json,text/csv" class="hidden" onchange="handleSupervisorReportFile(event)">
                 </div>
+            </div>
 
-                <!-- Indicador de Procesamiento IA -->
-                <div id="ot-processing-banner" class="hidden bg-blue-950/50 border border-blue-500/40 rounded-xl p-4 flex items-center justify-between gap-3">
+            <!-- Estado del Informe Cargado -->
+            <div id="super-report-empty-state" class="border-2 border-dashed border-slate-800 rounded-2xl p-10 text-center space-y-2">
+                <div class="w-12 h-12 rounded-2xl bg-blue-500/10 text-blue-400 mx-auto flex items-center justify-center text-xl">
+                    <i class="fa-solid fa-file-waveform"></i>
+                </div>
+                <p class="text-sm font-bold text-slate-300">Ningún informe cargado todavía</p>
+                <p class="text-xs text-slate-500 max-w-md mx-auto">Pedile al técnico que toque <strong>"Guardar Copia"</strong> en Información (para ver todo su almacén completo) o que te envíe cualquier reporte <strong>Excel (.csv)</strong>.</p>
+            </div>
+
+            <!-- Contenedor Visual del Informe Cargado (Idéntico a la App del Técnico) -->
+            <div id="super-report-viewer-container" class="hidden space-y-5 pt-2">
+                <div class="bg-slate-950 border border-blue-500/30 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
                     <div class="flex items-center gap-3">
-                        <i class="fa-solid fa-circle-notch fa-spin text-blue-400 text-lg"></i>
+                        <div class="w-10 h-10 rounded-xl bg-blue-600/20 text-blue-400 flex items-center justify-center font-black text-sm">
+                            <i class="fa-solid fa-truck-fast"></i>
+                        </div>
                         <div>
-                            <p class="text-xs font-bold text-white">Analizando imagen de la OT...</p>
-                            <p id="ot-processing-subtitle" class="text-[11px] text-blue-300">Detectando N° de orden, códigos SAP, cantidades y series/MACs ([C] Consumo / [R] Retiro).</p>
+                            <h4 id="super-loaded-report-title" class="text-sm font-extrabold text-white">Almacén S000</h4>
+                            <p id="super-loaded-report-meta" class="text-xs text-slate-400">Exportado el --/--/----</p>
                         </div>
                     </div>
-                    <button type="button" onclick="cancelOTProcessing()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold rounded-lg border border-slate-700 shrink-0">
-                        Cancelar
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" onclick="exportSupervisorLoadedReportPdf()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold rounded-lg border border-slate-700 flex items-center gap-1.5">
+                            <i class="fa-solid fa-file-pdf text-rose-400"></i> Descargar PDF
+                        </button>
+                        <button type="button" onclick="clearSupervisorLoadedReport()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold rounded-lg">
+                            Cerrar Informe
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Sub-pestañas del Informe (para Backup JSON completo) -->
+                <div id="super-json-tabs-bar" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-1.5 bg-slate-950 p-1.5 rounded-xl border border-slate-800">
+                    <button type="button" id="super-tab-stock" onclick="switchSupervisorReportTab('stock')" class="px-3 py-2 rounded-lg text-xs font-bold bg-blue-600 text-white shadow">
+                        <i class="fa-solid fa-boxes-stacked mr-1"></i> Mi Stock
+                    </button>
+                    <button type="button" id="super-tab-equipos" onclick="switchSupervisorReportTab('equipos')" class="px-3 py-2 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:text-white">
+                        <i class="fa-solid fa-router mr-1"></i> Equipos Móvil
+                    </button>
+                    <button type="button" id="super-tab-movimientos" onclick="switchSupervisorReportTab('movimientos')" class="px-3 py-2 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:text-white">
+                        <i class="fa-solid fa-clock-rotate-left mr-1"></i> OTs / Movim.
+                    </button>
+                    <button type="button" id="super-tab-recuperados" onclick="switchSupervisorReportTab('recuperados')" class="px-3 py-2 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:text-white">
+                        <i class="fa-solid fa-rotate-left mr-1"></i> Recuperados
+                    </button>
+                    <button type="button" id="super-tab-fallas" onclick="switchSupervisorReportTab('fallas')" class="px-3 py-2 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:text-white">
+                        <i class="fa-solid fa-circle-exclamation mr-1"></i> Fallas Origen
+                    </button>
+                    <button type="button" id="super-tab-traspasos" onclick="switchSupervisorReportTab('traspasos')" class="px-3 py-2 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:text-white">
+                        <i class="fa-solid fa-right-left mr-1"></i> Traspasos
+                    </button>
+                    <button type="button" id="super-tab-pedido" onclick="switchSupervisorReportTab('pedido')" class="px-3 py-2 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:text-white">
+                        <i class="fa-solid fa-file-invoice-dollar mr-1"></i> Pedido Pañol
                     </button>
                 </div>
 
-                <!-- Miniaturas Cargadas -->
-                <div id="ot-thumbnails-container" class="hidden space-y-2 pt-2 border-t border-slate-800">
-                    <div class="flex items-center justify-between">
-                        <span class="text-xs font-semibold text-slate-400">Capturas analizadas en esta sesión:</span>
-                        <button type="button" onclick="clearOTThumbnails()" class="text-[11px] text-rose-400 hover:text-rose-300 underline">Limpiar capturas</button>
-                    </div>
-                    <div id="ot-thumbs-list" class="flex flex-wrap gap-2"></div>
+                <!-- Filtro rápido dentro del visor -->
+                <div class="relative">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
+                    <input type="text" id="super-report-search-input" oninput="renderSupervisorReportTable()" placeholder="Filtrar por código SAP, serie/MAC, OT o descripción..." class="w-full bg-slate-950 border border-slate-800 focus:border-blue-500 rounded-xl pl-9 pr-4 py-2.5 text-xs text-white outline-none">
+                </div>
+
+                <!-- Tabla Dinámica del Visor -->
+                <div class="overflow-x-auto rounded-xl border border-slate-800 max-h-[520px]">
+                    <table class="w-full text-left text-xs">
+                        <thead id="super-report-table-head" class="bg-slate-950 text-slate-400 uppercase text-[11px] border-b border-slate-800 sticky top-0"></thead>
+                        <tbody id="super-report-table-body" class="divide-y divide-slate-800/80"></tbody>
+                    </table>
                 </div>
             </div>
+        </div>
 
-            <!-- Contador de Producción (OTs Realizadas: Hoy / Semana / Mes) -->
-            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-3">
-                <div class="flex items-center justify-between">
-                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2">
-                        <i class="fa-solid fa-chart-line text-emerald-400"></i> Producción de Órdenes Realizadas
+        <!-- Historial Persistente de Solicitudes de EPP y Herramientas Aprobadas por el Supervisor -->
+        <div class="bg-slate-900 border border-emerald-500/30 rounded-2xl p-6 shadow-xl space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-4">
+                <div>
+                    <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                        <i class="fa-solid fa-clipboard-check text-emerald-400"></i> Informe de Gestiones EPP / Herramientas Aprobadas y Enviadas a Nacho
                     </h3>
-                    <span class="text-[11px] text-slate-500">Conteo automático por OT descargada</span>
+                    <p class="text-xs text-slate-400 mt-0.5">Registro guardado automáticamente cada vez que aprobás una solicitud y la enviás a Depósito.</p>
                 </div>
-                <div class="grid grid-cols-3 gap-3">
-                    <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 text-center">
-                        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Hoy</p>
-                        <p id="prod-count-day" class="text-2xl font-extrabold text-emerald-400 mt-1">0</p>
-                        <p class="text-[10px] text-slate-500 mt-0.5">OTs</p>
-                    </div>
-                    <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 text-center">
-                        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Esta Semana</p>
-                        <p id="prod-count-week" class="text-2xl font-extrabold text-blue-400 mt-1">0</p>
-                        <p class="text-[10px] text-slate-500 mt-0.5">OTs</p>
-                    </div>
-                    <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 text-center">
-                        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Este Mes</p>
-                        <p id="prod-count-month" class="text-2xl font-extrabold text-indigo-400 mt-1">0</p>
-                        <p class="text-[10px] text-slate-500 mt-0.5">OTs</p>
-                    </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="px-2.5 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-bold">
+                        Gestiones: <strong id="super-epp-history-count">0</strong>
+                    </span>
+                    <button type="button" onclick="exportSupervisorEppApprovalsExcel('download')" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-emerald-300 text-xs font-bold rounded-xl border border-slate-700 flex items-center gap-1.5">
+                        <i class="fa-solid fa-file-excel"></i> Excel
+                    </button>
+                    <button type="button" onclick="exportSupervisorEppApprovalsPdf('download')" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold rounded-xl border border-slate-700 flex items-center gap-1.5">
+                        <i class="fa-solid fa-file-pdf text-rose-400"></i> PDF
+                    </button>
+                    <button type="button" onclick="exportSupervisorEppApprovalsPdf('whatsapp')" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-xl flex items-center gap-1.5">
+                        <i class="fa-brands fa-whatsapp"></i> WhatsApp
+                    </button>
+                    <button type="button" onclick="exportSupervisorEppApprovalsExcel('mail')" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded-xl flex items-center gap-1.5">
+                        <i class="fa-solid fa-envelope"></i> Mail
+                    </button>
                 </div>
             </div>
 
-            <!-- Resumen Rápido de Últimas OTs Procesadas -->
-            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-3">
-                <div class="flex items-center justify-between">
-                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Últimas OTs Descargadas Hoy</h3>
-                    <button type="button" onclick="switchTab('historial')" class="text-xs text-blue-400 hover:text-blue-300 font-semibold">Ver historial completo &rarr;</button>
-                </div>
-                <div id="recent-ots-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+            <div class="overflow-x-auto rounded-xl border border-slate-800 max-h-[420px]">
+                <table class="w-full text-left text-xs">
+                    <thead class="bg-slate-950 text-slate-400 uppercase text-[11px] border-b border-slate-800 sticky top-0">
+                        <tr>
+                            <th class="px-4 py-2.5">Fecha / Hora</th>
+                            <th class="px-4 py-2.5">N° Solicitud</th>
+                            <th class="px-4 py-2.5">Almacén / Técnico</th>
+                            <th class="px-4 py-2.5">Detalle Solicitado</th>
+                            <th class="px-4 py-2.5 text-center">Canal Envío</th>
+                            <th class="px-4 py-2.5 text-center">Cód. Gestión</th>
+                            <th class="px-4 py-2.5 text-right">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="super-epp-approvals-table-body" class="divide-y divide-slate-800/80">
+                        <tr>
+                            <td colspan="7" class="px-4 py-8 text-center text-slate-500">Aún no registraste aprobaciones de EPP / Herramientas en este dispositivo.</td>
+                        </tr>
+                    </tbody>
+                </table>
             </div>
-        </section>
+        </div>
+    </section>
 
-        <!-- ========================================================= -->
-        <!-- PESTAÑA 2: MI STOCK (MATERIALES HFC / FTTH + EQUIPOS)     -->
-        <!-- ========================================================= -->
+    <!-- Contenido Principal (Técnicos / Admin - Intacto) -->
+    <main id="main-tech-workspace" class="max-w-7xl mx-auto px-4 py-6 w-full flex-grow space-y-6">
         <section id="view-stock" class="hidden space-y-5">
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
                 <div class="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
@@ -1468,6 +1521,63 @@
     </div>
 
     <!-- ========================================================= -->
+    <!-- MODAL 5D: ENVÍO OFICIAL POR MAIL (HOTMAIL / OUTLOOK / APP)-->
+    <!-- ========================================================= -->
+    <div id="mail-composer-modal" class="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-slate-900 border border-blue-500/40 rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4 my-auto">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <div>
+                    <h3 class="text-base font-bold text-white flex items-center gap-2">
+                        <i class="fa-solid fa-envelope-open-text text-blue-400"></i> Enviar Informe por Mail Oficial
+                    </h3>
+                    <p id="mail-composer-subtitle" class="text-xs text-slate-400 mt-0.5">Elegí el destinatario y el cliente de correo para enviar al instante.</p>
+                </div>
+                <button type="button" onclick="closeMailComposerModal()" class="text-slate-400 hover:text-white p-1">
+                    <i class="fa-solid fa-xmark text-base"></i>
+                </button>
+            </div>
+
+            <div class="space-y-2">
+                <label for="mail-composer-to" class="block text-xs font-bold text-slate-300">Correo Electrónico Destinatario:</label>
+                <input type="email" id="mail-composer-to" placeholder="Ej: nacho.deposito@empresa.com" class="w-full bg-slate-950 border border-slate-700 focus:border-blue-500 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-white outline-none">
+                <div id="mail-saved-recipients-bar" class="flex flex-wrap items-center gap-1.5 pt-1"></div>
+            </div>
+
+            <div class="space-y-1.5">
+                <label for="mail-composer-subject" class="block text-[11px] font-bold uppercase text-slate-400">Asunto:</label>
+                <input type="text" id="mail-composer-subject" class="w-full bg-slate-950 border border-slate-800 focus:border-blue-500 rounded-xl px-3 py-2 text-xs font-bold text-blue-300 outline-none">
+            </div>
+
+            <div class="space-y-1.5">
+                <div class="flex items-center justify-between">
+                    <label for="mail-composer-body" class="text-[11px] font-bold uppercase text-slate-400">Cuerpo del Mensaje:</label>
+                    <button type="button" onclick="copyMailComposerBody()" class="text-[11px] font-bold text-emerald-400 hover:text-emerald-300">
+                        <i class="fa-solid fa-copy mr-1"></i> Copiar Texto
+                    </button>
+                </div>
+                <textarea id="mail-composer-body" rows="6" class="w-full bg-slate-950 border border-slate-800 focus:border-blue-500 rounded-xl p-3 text-xs font-mono text-slate-200 outline-none"></textarea>
+            </div>
+
+            <div id="mail-attachment-notice" class="hidden bg-amber-950/50 border border-amber-500/30 rounded-xl p-2.5 text-[11px] text-amber-200 flex items-center gap-2">
+                <i class="fa-solid fa-paperclip text-amber-400 shrink-0"></i>
+                <span id="mail-attachment-notice-text">Se descargó el archivo adjunto en tu dispositivo para que puedas sumarlo al correo si lo necesitás.</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-slate-800">
+                <button type="button" onclick="dispatchOfficialMail('hotmail')" class="px-3.5 py-2.5 bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold rounded-xl shadow flex items-center justify-center gap-1.5 transition-all">
+                    <i class="fa-brands fa-microsoft"></i> Hotmail / Outlook
+                </button>
+                <button type="button" onclick="dispatchOfficialMail('gmail')" class="px-3.5 py-2.5 bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold rounded-xl shadow flex items-center justify-center gap-1.5 transition-all">
+                    <i class="fa-solid fa-envelope"></i> Gmail Web
+                </button>
+                <button type="button" onclick="dispatchOfficialMail('app')" class="px-3.5 py-2.5 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded-xl shadow flex items-center justify-center gap-1.5 transition-all">
+                    <i class="fa-solid fa-paper-plane"></i> App Correo
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
     <!-- MODAL 6: VINCULACIÓN DE CLAVE GRATUITA GOOGLE AI STUDIO   -->
     <!-- ========================================================= -->
     <div id="gemini-apikey-modal" class="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
@@ -1740,6 +1850,9 @@
         // =========================================================
         const APP_MASTER_KEY = '13045130';
         const APP_MASTER_KEYS = ['13045130', 'LEITOAS34696094'];
+        const SUPERVISOR_DIRECT_KEYS = {
+            'QUIROGA599643': { legajo: 'U599643', almacen: 'S901', name: 'Gustavo Quiroga' }
+        };
         const LICENSE_STORAGE_FLAG = 'championsdata_license_profile_v4';
         const DEVICE_ID_STORAGE_KEY = 'championsdata_device_id_v1';
         let activeLicenseProfile = null;
@@ -1853,12 +1966,268 @@
         function updateRoleActionButtonsVisibility() {
             const adminBtn = document.getElementById('nav-btn-admin-gen');
             const superBtn = document.getElementById('nav-btn-super-auth');
+            const superPanelBtn = document.getElementById('nav-btn-super-panel');
             const legajo = activeLicenseProfile ? String(activeLicenseProfile.legajo || '').trim().toUpperCase() : '';
             const isMaster = !!(activeLicenseProfile && activeLicenseProfile.isMaster);
             const isAuthorizedSup = !!AUTHORIZED_EPP_SUPERVISORS[legajo];
 
             if (adminBtn) adminBtn.classList.toggle('hidden', !isMaster);
-            if (superBtn) superBtn.classList.toggle('hidden', !isAuthorizedSup);
+            if (superBtn) superBtn.classList.toggle('hidden', !isAuthorizedSup && !isMaster);
+            if (superPanelBtn) superPanelBtn.classList.toggle('hidden', !isAuthorizedSup && !isMaster);
+
+            // Si es Supervisor (y no Admin), activar su pantalla principal exclusiva
+            const superHome = document.getElementById('view-supervisor-home');
+            const techMain = document.getElementById('main-tech-workspace');
+            const techNavTabs = ['nav-btn-cargar', 'nav-btn-stock', 'nav-btn-repo', 'nav-btn-historial'];
+            if (isAuthorizedSup && !isMaster) {
+                supervisorTechPreviewOpen = false;
+                const supInfo = AUTHORIZED_EPP_SUPERVISORS[legajo];
+                const titleEl = document.getElementById('super-home-welcome-title');
+                if (titleEl && supInfo) {
+                    titleEl.textContent = `Bienvenido, ${supInfo.name} (${supInfo.legajo})`;
+                }
+                if (superHome) superHome.classList.remove('hidden');
+                if (techMain) techMain.classList.add('hidden');
+                techNavTabs.forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.classList.add('hidden');
+                });
+            } else {
+                if (superHome) superHome.classList.add('hidden');
+                if (techMain) techMain.classList.remove('hidden');
+                techNavTabs.forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.classList.remove('hidden');
+                });
+            }
+            renderSupervisorEppApprovalsTable();
+        }
+
+        // =========================================================
+        // 0B. VISOR DE INFORMES PARA SUPERVISORES (JSON / CSV)
+        // =========================================================
+        let supervisorLoadedData = null;
+        let supervisorReportFormat = 'NONE'; // 'JSON' | 'CSV'
+        let supervisorActiveTab = 'stock';
+        let supervisorTechPreviewOpen = false;
+
+        function returnToSupervisorHome() {
+            supervisorTechPreviewOpen = false;
+            const superHome = document.getElementById('view-supervisor-home');
+            const techMain = document.getElementById('main-tech-workspace');
+            const techNavTabs = ['nav-btn-cargar', 'nav-btn-stock', 'nav-btn-repo', 'nav-btn-historial'];
+            if (superHome) superHome.classList.remove('hidden');
+            if (techMain) techMain.classList.add('hidden');
+            techNavTabs.forEach(id => document.getElementById(id)?.classList.add('hidden'));
+            showToast('Volviste al Panel de Supervisión.', 'info');
+        }
+
+        function toggleSupervisorTechModePreview() {
+            supervisorTechPreviewOpen = !supervisorTechPreviewOpen;
+            const superHome = document.getElementById('view-supervisor-home');
+            const techMain = document.getElementById('main-tech-workspace');
+            const techNavTabs = ['nav-btn-cargar', 'nav-btn-stock', 'nav-btn-repo', 'nav-btn-historial'];
+            if (supervisorTechPreviewOpen) {
+                if (superHome) superHome.classList.add('hidden');
+                if (techMain) techMain.classList.remove('hidden');
+                techNavTabs.forEach(id => document.getElementById(id)?.classList.remove('hidden'));
+                showToast('Vista de Técnico activada. Tocá "Panel Supervisor" arriba para volver.', 'info');
+            } else {
+                returnToSupervisorHome();
+            }
+        }
+
+        async function handleSupervisorReportFile(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            const text = await file.text();
+            const lowerName = file.name.toLowerCase();
+
+            try {
+                if (lowerName.endsWith('.json') || text.trim().startsWith('{')) {
+                    const parsed = JSON.parse(text);
+                    if (!parsed || (!Array.isArray(parsed.materials) && !Array.isArray(parsed.equipments) && !Array.isArray(parsed.movements))) {
+                        throw new Error('Formato JSON no reconocido');
+                    }
+                    supervisorLoadedData = parsed;
+                    supervisorReportFormat = 'JSON';
+                    supervisorActiveTab = 'stock';
+                    document.getElementById('super-json-tabs-bar').classList.remove('hidden');
+                    document.getElementById('super-loaded-report-title').textContent = `Almacén ${parsed.almacen || 'Técnico'} — Informe Completo`;
+                    document.getElementById('super-loaded-report-meta').textContent = `Archivo: ${file.name} • Exportado: ${parsed.exportedAt ? new Date(parsed.exportedAt).toLocaleString('es-AR') : 'Reciente'}`;
+                } else {
+                    const rows = parseCsvTextRows(text);
+                    if (rows.length < 2) throw new Error('Archivo CSV vacío');
+                    supervisorLoadedData = { headers: rows[0], rows: rows.slice(1), fileName: file.name };
+                    supervisorReportFormat = 'CSV';
+                    document.getElementById('super-json-tabs-bar').classList.add('hidden');
+                    document.getElementById('super-loaded-report-title').textContent = `Planilla Excel: ${file.name}`;
+                    document.getElementById('super-loaded-report-meta').textContent = `${rows.length - 1} fila(s) cargadas en modo lectura`;
+                }
+
+                document.getElementById('super-report-empty-state').classList.add('hidden');
+                document.getElementById('super-report-viewer-container').classList.remove('hidden');
+                document.getElementById('super-report-search-input').value = '';
+                switchSupervisorReportTab(supervisorActiveTab);
+                showToast('Informe del técnico abierto correctamente.', 'success');
+            } catch (err) {
+                showToast('No se pudo leer el archivo. Asegurate de subir un .json o .csv generado por la app.', 'error');
+            }
+        }
+
+        function parseCsvTextRows(text) {
+            const clean = text.replace(/^\uFEFF/, '');
+            const lines = clean.split(/\r?\n/).filter(l => l.trim().length > 0);
+            const sep = lines[0] && lines[0].includes(';') ? ';' : ',';
+            return lines.map(line => {
+                const cells = [];
+                let cur = '';
+                let inQuotes = false;
+                for (let i = 0; i < line.length; i++) {
+                    const ch = line[i];
+                    if (ch === '"') {
+                        if (inQuotes && line[i + 1] === '"') { cur += '"'; i++; }
+                        else inQuotes = !inQuotes;
+                    } else if (ch === sep && !inQuotes) {
+                        cells.push(cur.trim());
+                        cur = '';
+                    } else {
+                        cur += ch;
+                    }
+                }
+                cells.push(cur.trim());
+                return cells;
+            });
+        }
+
+        function clearSupervisorLoadedReport() {
+            supervisorLoadedData = null;
+            supervisorReportFormat = 'NONE';
+            document.getElementById('super-report-viewer-container').classList.add('hidden');
+            document.getElementById('super-report-empty-state').classList.remove('hidden');
+        }
+
+        function switchSupervisorReportTab(tab) {
+            supervisorActiveTab = tab;
+            const tabs = ['stock', 'equipos', 'movimientos', 'recuperados', 'fallas', 'traspasos', 'pedido'];
+            tabs.forEach(t => {
+                const btn = document.getElementById(`super-tab-${t}`);
+                if (btn) {
+                    btn.className = t === tab
+                        ? 'px-3 py-2 rounded-lg text-xs font-bold bg-blue-600 text-white shadow'
+                        : 'px-3 py-2 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:text-white';
+                }
+            });
+            renderSupervisorReportTable();
+        }
+
+        function renderSupervisorReportTable() {
+            const thead = document.getElementById('super-report-table-head');
+            const tbody = document.getElementById('super-report-table-body');
+            if (!thead || !tbody || !supervisorLoadedData) return;
+            const q = (document.getElementById('super-report-search-input')?.value || '').trim().toLowerCase();
+
+            if (supervisorReportFormat === 'CSV') {
+                const headers = supervisorLoadedData.headers || [];
+                const rows = (supervisorLoadedData.rows || []).filter(r => !q || r.some(c => String(c).toLowerCase().includes(q)));
+                thead.innerHTML = `<tr>${headers.map(h => `<th class="px-4 py-2.5">${h}</th>`).join('')}</tr>`;
+                tbody.innerHTML = rows.length === 0
+                    ? `<tr><td colspan="${Math.max(1, headers.length)}" class="px-4 py-8 text-center text-slate-500">Sin filas que coincidan con la búsqueda.</td></tr>`
+                    : rows.map(r => `<tr class="hover:bg-slate-800/40">${r.map((c, idx) => `<td class="px-4 py-2.5 ${idx === 0 ? 'font-mono font-bold text-blue-400' : 'text-slate-200'}">${c}</td>`).join('')}</tr>`).join('');
+                return;
+            }
+
+            const d = supervisorLoadedData;
+            if (supervisorActiveTab === 'stock') {
+                const list = (d.materials || []).filter(m => !q || String(m.sap).toLowerCase().includes(q) || String(m.desc).toLowerCase().includes(q));
+                thead.innerHTML = `<tr><th class="px-4 py-2.5">Código SAP</th><th class="px-4 py-2.5">Tec.</th><th class="px-4 py-2.5">Descripción</th><th class="px-3 py-2.5 text-center">Stock Actual</th><th class="px-3 py-2.5 text-center">Ideal</th><th class="px-3 py-2.5 text-center text-cyan-400">Stock SAP</th><th class="px-3 py-2.5 text-center">Dif. SAP</th></tr>`;
+                tbody.innerHTML = list.map(m => {
+                    const act = Number(m.stock || 0), idl = Number(m.ideal || 0), sapV = Number(m.sapStock || 0), diff = act - sapV;
+                    return `<tr class="hover:bg-slate-800/40">
+                        <td class="px-4 py-2.5 font-mono font-bold text-blue-400">${m.sap}</td>
+                        <td class="px-4 py-2.5">${m.tech || '-'}</td>
+                        <td class="px-4 py-2.5 text-slate-200">${m.desc}</td>
+                        <td class="px-3 py-2.5 text-center font-extrabold text-emerald-400">${act}</td>
+                        <td class="px-3 py-2.5 text-center text-slate-400">${idl}</td>
+                        <td class="px-3 py-2.5 text-center text-cyan-400 font-bold">${sapV}</td>
+                        <td class="px-3 py-2.5 text-center font-bold ${diff === 0 ? 'text-emerald-400' : (diff > 0 ? 'text-amber-400' : 'text-rose-400')}">${diff > 0 ? '+' + diff : diff}</td>
+                    </tr>`;
+                }).join('') || `<tr><td colspan="7" class="px-4 py-6 text-center text-slate-500">Sin materiales.</td></tr>`;
+            } else if (supervisorActiveTab === 'equipos') {
+                const list = (d.equipments || []).filter(e => e.status === 'DISPONIBLE' && (!q || String(e.serial).toLowerCase().includes(q) || String(e.model).toLowerCase().includes(q)));
+                thead.innerHTML = `<tr><th class="px-4 py-2.5">Serie / MAC</th><th class="px-4 py-2.5">Modelo</th><th class="px-4 py-2.5">Fecha Ingreso</th><th class="px-4 py-2.5 text-right">Estado</th></tr>`;
+                tbody.innerHTML = list.map(e => `<tr class="hover:bg-slate-800/40">
+                    <td class="px-4 py-2.5 font-mono font-bold text-emerald-400">${e.serial}</td>
+                    <td class="px-4 py-2.5 text-slate-200">${e.model || 'Equipo'}</td>
+                    <td class="px-4 py-2.5 text-slate-400">${e.date || '-'}</td>
+                    <td class="px-4 py-2.5 text-right"><span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 text-[10px] font-bold">DISPONIBLE</span></td>
+                </tr>`).join('') || `<tr><td colspan="4" class="px-4 py-6 text-center text-slate-500">Sin equipos disponibles en móvil.</td></tr>`;
+            } else if (supervisorActiveTab === 'movimientos') {
+                const list = [...(d.movements || [])].reverse().filter(m => !q || String(m.ot).toLowerCase().includes(q) || String(m.code).toLowerCase().includes(q) || String(m.detail).toLowerCase().includes(q));
+                thead.innerHTML = `<tr><th class="px-4 py-2.5">Fecha</th><th class="px-4 py-2.5">OT / Ref</th><th class="px-4 py-2.5">Tipo</th><th class="px-4 py-2.5">Código / Serie</th><th class="px-4 py-2.5">Detalle</th><th class="px-4 py-2.5 text-right">Cant.</th></tr>`;
+                tbody.innerHTML = list.map(m => `<tr class="hover:bg-slate-800/40">
+                    <td class="px-4 py-2 text-slate-400">${new Date(m.dateISO).toLocaleString('es-AR')}</td>
+                    <td class="px-4 py-2 font-mono font-bold text-blue-400">${m.ot || '-'}</td>
+                    <td class="px-4 py-2">${m.type}</td>
+                    <td class="px-4 py-2 font-mono text-slate-200">${m.code}</td>
+                    <td class="px-4 py-2 text-slate-300">${m.detail}</td>
+                    <td class="px-4 py-2 text-right font-bold text-white">${m.qty}</td>
+                </tr>`).join('') || `<tr><td colspan="6" class="px-4 py-6 text-center text-slate-500">Sin movimientos registrados.</td></tr>`;
+            } else if (supervisorActiveTab === 'recuperados') {
+                const list = (d.equipments || []).filter(e => !e.isFallaOrigen && (e.status === 'RECUPERADO' || e.isRecuperado || (e.status === 'DEVUELTO_DEPOSITO' && e.ot)) && (!q || String(e.serial).toLowerCase().includes(q) || String(e.ot).toLowerCase().includes(q)));
+                thead.innerHTML = `<tr><th class="px-4 py-2.5">Fecha</th><th class="px-4 py-2.5">OT</th><th class="px-4 py-2.5">Serie / MAC</th><th class="px-4 py-2.5">Estado</th></tr>`;
+                tbody.innerHTML = list.map(e => `<tr class="hover:bg-slate-800/40">
+                    <td class="px-4 py-2 text-slate-400">${e.date || '-'}</td>
+                    <td class="px-4 py-2 font-mono text-blue-400">${e.ot || '-'}</td>
+                    <td class="px-4 py-2 font-mono font-bold text-amber-400">${e.serial}</td>
+                    <td class="px-4 py-2">${e.status === 'DEVUELTO_DEPOSITO' ? `DEVUELTO A DEPÓSITO (${e.returnedDate || '-'})` : 'PEND. DEVOLUCIÓN'}</td>
+                </tr>`).join('') || `<tr><td colspan="4" class="px-4 py-6 text-center text-slate-500">Sin equipos recuperados.</td></tr>`;
+            } else if (supervisorActiveTab === 'fallas') {
+                const list = (d.equipments || []).filter(e => (e.status === 'FALLA_ORIGEN' || e.isFallaOrigen) && (!q || String(e.serial).toLowerCase().includes(q)));
+                thead.innerHTML = `<tr><th class="px-4 py-2.5">Fecha</th><th class="px-4 py-2.5">Serie / MAC</th><th class="px-4 py-2.5">Modelo / Falla</th><th class="px-4 py-2.5">Estado</th></tr>`;
+                tbody.innerHTML = list.map(e => `<tr class="hover:bg-slate-800/40">
+                    <td class="px-4 py-2 text-slate-400">${e.date || '-'}</td>
+                    <td class="px-4 py-2 font-mono font-bold text-rose-400">${e.serial}</td>
+                    <td class="px-4 py-2 text-slate-200">${e.model || 'Equipo'} - ${e.obs || 'Falla origen'}</td>
+                    <td class="px-4 py-2">${e.status === 'DEVUELTO_DEPOSITO' ? `DEVUELTO A DEPÓSITO (${e.returnedDate || '-'})` : 'PEND. DEVOLUCIÓN'}</td>
+                </tr>`).join('') || `<tr><td colspan="4" class="px-4 py-6 text-center text-slate-500">Sin fallas de origen.</td></tr>`;
+            } else if (supervisorActiveTab === 'traspasos') {
+                const list = [...(d.movements || []).filter(m => m.type === 'TRASPASO')].reverse().filter(m => !q || String(m.ot).toLowerCase().includes(q) || String(m.code).toLowerCase().includes(q));
+                thead.innerHTML = `<tr><th class="px-4 py-2.5">Fecha</th><th class="px-4 py-2.5">Destino</th><th class="px-4 py-2.5">Código / Serie</th><th class="px-4 py-2.5">Detalle</th><th class="px-4 py-2.5 text-right">Cant.</th></tr>`;
+                tbody.innerHTML = list.map(m => `<tr class="hover:bg-slate-800/40">
+                    <td class="px-4 py-2 text-slate-400">${new Date(m.dateISO).toLocaleString('es-AR')}</td>
+                    <td class="px-4 py-2 font-bold text-amber-400">${m.ot}</td>
+                    <td class="px-4 py-2 font-mono text-slate-200">${m.code}</td>
+                    <td class="px-4 py-2 text-slate-300">${m.detail}</td>
+                    <td class="px-4 py-2 text-right font-bold text-white">${m.qty}</td>
+                </tr>`).join('') || `<tr><td colspan="5" class="px-4 py-6 text-center text-slate-500">Sin traspasos.</td></tr>`;
+            } else if (supervisorActiveTab === 'pedido') {
+                const rows = [];
+                (d.materials || []).forEach(m => {
+                    const calc = calculateOrderQuantity(m.sap, m.stock, m.ideal);
+                    if (calc.orderQty > 0 && (!q || String(m.sap).includes(q) || String(m.desc).toLowerCase().includes(q))) {
+                        rows.push([m.sap, m.desc, m.stock, m.ideal, calc.note]);
+                    }
+                });
+                thead.innerHTML = `<tr><th class="px-4 py-2.5">Código SAP</th><th class="px-4 py-2.5">Material</th><th class="px-4 py-2.5 text-center">Actual</th><th class="px-4 py-2.5 text-center">Ideal</th><th class="px-4 py-2.5 text-center text-blue-400">A Pedir</th></tr>`;
+                tbody.innerHTML = rows.map(r => `<tr class="hover:bg-slate-800/40">
+                    <td class="px-4 py-2 font-mono font-bold text-blue-400">${r[0]}</td>
+                    <td class="px-4 py-2 text-slate-200">${r[1]}</td>
+                    <td class="px-4 py-2 text-center text-rose-400 font-bold">${r[2]}</td>
+                    <td class="px-4 py-2 text-center text-slate-400">${r[3]}</td>
+                    <td class="px-4 py-2 text-center font-extrabold text-blue-300">${r[4]}</td>
+                </tr>`).join('') || `<tr><td colspan="5" class="px-4 py-6 text-center text-slate-500">Sin faltantes para pedir al pañol.</td></tr>`;
+            }
+        }
+
+        function exportSupervisorLoadedReportPdf() {
+            if (!supervisorLoadedData) return;
+            const headCells = Array.from(document.querySelectorAll('#super-report-table-head th')).map(th => th.textContent.trim());
+            const bodyRows = Array.from(document.querySelectorAll('#super-report-table-body tr')).map(tr =>
+                Array.from(tr.querySelectorAll('td')).map(td => td.textContent.trim())
+            );
+            const title = document.getElementById('super-loaded-report-title')?.textContent || 'Informe Técnico';
+            generateAndSharePdf(`Supervision_${title.replace(/[^a-zA-Z0-9_-]/g, '_')}.pdf`, title, headCells, bodyRows, 'download');
         }
 
         function applyUnlockedLicenseProfile(profile) {
@@ -1899,6 +2268,21 @@
                     isMaster: true,
                     key: usedMasterKey
                 };
+            } else if (SUPERVISOR_DIRECT_KEYS[keyInput] || SUPERVISOR_DIRECT_KEYS[actInput]) {
+                const usedSupKey = SUPERVISOR_DIRECT_KEYS[keyInput] ? keyInput : actInput;
+                const supDirect = SUPERVISOR_DIRECT_KEYS[usedSupKey];
+                if (!legajo || legajo === supDirect.legajo) {
+                    matchedProfile = {
+                        legajo: supDirect.legajo,
+                        almacen: almacen || supDirect.almacen,
+                        patente: 'SUPERVISOR',
+                        name: supDirect.name,
+                        deviceId: CURRENT_DEVICE_ID,
+                        isMaster: false,
+                        isDirectSupervisor: true,
+                        key: usedSupKey
+                    };
+                }
             } else {
                 const expectedPatente = OFFICIAL_ALMACEN_PATENTES[almacen];
                 const expectedActCode = computeDeviceActivationCode(legajo, CURRENT_DEVICE_ID);
@@ -2012,6 +2396,134 @@
             out.textContent = computeSupervisorEppAuthCode(reqCode, legajo);
         }
 
+        const SUPER_EPP_APPROVALS_STORAGE = 'tecostock_super_epp_approvals_v1';
+
+        function getSupervisorEppApprovalsLog() {
+            try {
+                const raw = localStorage.getItem(SUPER_EPP_APPROVALS_STORAGE);
+                const parsed = raw ? JSON.parse(raw) : [];
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveSupervisorEppApprovalEntry(entry) {
+            const list = getSupervisorEppApprovalsLog();
+            const idx = list.findIndex(x => x.reqCode === entry.reqCode && x.supLegajo === entry.supLegajo);
+            if (idx >= 0) list[idx] = entry;
+            else list.unshift(entry);
+            try {
+                localStorage.setItem(SUPER_EPP_APPROVALS_STORAGE, JSON.stringify(list));
+            } catch (e) {}
+            renderSupervisorEppApprovalsTable();
+        }
+
+        function renderSupervisorEppApprovalsTable() {
+            const tbody = document.getElementById('super-epp-approvals-table-body');
+            const countEl = document.getElementById('super-epp-history-count');
+            const legajo = activeLicenseProfile ? String(activeLicenseProfile.legajo || '').trim().toUpperCase() : '';
+            const isMaster = !!(activeLicenseProfile && activeLicenseProfile.isMaster);
+
+            const allLogs = getSupervisorEppApprovalsLog();
+            const visibleLogs = isMaster ? allLogs : allLogs.filter(x => x.supLegajo === legajo);
+            if (countEl) countEl.textContent = visibleLogs.length;
+            if (!tbody) return;
+
+            if (visibleLogs.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="px-4 py-8 text-center text-slate-500">Aún no registraste aprobaciones de EPP / Herramientas en este equipo.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = visibleLogs.map((item, idx) => `
+                <tr class="hover:bg-slate-800/40">
+                    <td class="px-4 py-2.5 text-slate-400 whitespace-nowrap">${item.approvedAt}</td>
+                    <td class="px-4 py-2.5 font-mono font-bold text-blue-400 whitespace-nowrap">${item.reqCode}</td>
+                    <td class="px-4 py-2.5 font-semibold text-white">${item.techInfo}</td>
+                    <td class="px-4 py-2.5 text-slate-300 max-w-xs whitespace-pre-line">${item.detailSummary}</td>
+                    <td class="px-4 py-2.5 text-center">
+                        <span class="px-2 py-0.5 rounded text-[10px] font-bold ${item.channel === 'MAIL' ? 'bg-blue-500/15 text-blue-300 border border-blue-500/30' : 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'}">
+                            ${item.channel}
+                        </span>
+                    </td>
+                    <td class="px-4 py-2.5 text-center font-mono font-black text-amber-300">${item.gestCode}</td>
+                    <td class="px-4 py-2.5 text-right whitespace-nowrap">
+                        <div class="inline-flex items-center gap-1">
+                            <button type="button" onclick="resendSavedSupervisorApproval(${idx}, 'nacho')" class="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 rounded-lg text-[11px] font-bold" title="Reenviar a Nacho">
+                                <i class="fa-solid fa-paper-plane"></i> Nacho
+                            </button>
+                            <button type="button" onclick="resendSavedSupervisorApproval(${idx}, 'tech')" class="px-2 py-1 bg-amber-600/20 hover:bg-amber-600/35 text-amber-300 border border-amber-500/30 rounded-lg text-[11px] font-bold" title="Enviar Código de Gestión al Técnico">
+                                <i class="fa-brands fa-whatsapp"></i> Técnico
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function resendSavedSupervisorApproval(visibleIdx, target) {
+            const legajo = activeLicenseProfile ? String(activeLicenseProfile.legajo || '').trim().toUpperCase() : '';
+            const isMaster = !!(activeLicenseProfile && activeLicenseProfile.isMaster);
+            const allLogs = getSupervisorEppApprovalsLog();
+            const visibleLogs = isMaster ? allLogs : allLogs.filter(x => x.supLegajo === legajo);
+            const item = visibleLogs[visibleIdx];
+            if (!item) return;
+
+            if (target === 'tech') {
+                const msg = `✅ *PEDIDO GESTIONADO Y ENVIADO A NACHO (DEPÓSITO)*\n• *Solicitud:* ${item.reqCode}\n• *Supervisor:* ${item.supName} (${item.supLegajo})\n• *Código de Gestión:* *${item.gestCode}*\n\nIngresá este código en tu solicitud para marcarla como *Solicitud Completada*.`;
+                window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+            } else {
+                const nachoBody = `Hola Nacho,\n\nTe envío aprobado por sistema el siguiente pedido de Herramientas / EPP:\n\n` +
+                    `• N° Solicitud: ${item.reqCode}\n` +
+                    `• Almacén / Técnico: ${item.techInfo}\n` +
+                    `• Autorizado por Supervisor: ${item.supName} (${item.supLegajo})\n` +
+                    `• Código de Gestión: ${item.gestCode}\n` +
+                    `• Fecha / Hora Aprobación: ${item.approvedAt}\n\n` +
+                    `Detalle solicitado:\n${item.detailSummary}\n\nSaludos,\n${item.supName}`;
+                window.open(`https://wa.me/?text=${encodeURIComponent(nachoBody)}`, '_blank');
+            }
+        }
+
+        function getSupervisorEppApprovalReportRows() {
+            const legajo = activeLicenseProfile ? String(activeLicenseProfile.legajo || '').trim().toUpperCase() : '';
+            const isMaster = !!(activeLicenseProfile && activeLicenseProfile.isMaster);
+            const allLogs = getSupervisorEppApprovalsLog();
+            const visibleLogs = isMaster ? allLogs : allLogs.filter(x => x.supLegajo === legajo);
+            return visibleLogs.map(item => [
+                item.approvedAt,
+                item.reqCode,
+                item.techInfo,
+                item.detailSummary.replace(/\n/g, ' | '),
+                `${item.supName} (${item.supLegajo})`,
+                item.gestCode,
+                item.channel
+            ]);
+        }
+
+        function exportSupervisorEppApprovalsExcel(mode) {
+            const headers = ['Fecha_Hora', 'N_Solicitud', 'Almacen_Tecnico', 'Detalle_EPP_Herramientas', 'Supervisor', 'Codigo_Gestion', 'Canal_Nacho'];
+            const rows = getSupervisorEppApprovalReportRows();
+            if (rows.length === 0) {
+                showToast('No hay gestiones aprobadas para exportar.', 'warning');
+                return;
+            }
+            const supTag = activeLicenseProfile ? activeLicenseProfile.legajo : 'SUP';
+            handleExcelOrMail(`Informe_EPP_Supervisor_${supTag}.csv`, `Informe Gestiones EPP/Herramientas (${supTag})`, headers, rows, mode);
+        }
+
+        function exportSupervisorEppApprovalsPdf(mode) {
+            const headers = ['Fecha/Hora', 'Solicitud', 'Técnico', 'Detalle', 'Supervisor', 'Cód. Gestión', 'Envío'];
+            const rows = getSupervisorEppApprovalReportRows();
+            if (rows.length === 0) {
+                showToast('No hay gestiones aprobadas para exportar.', 'warning');
+                return;
+            }
+            const supTag = activeLicenseProfile ? `${activeLicenseProfile.name || ''} (${activeLicenseProfile.legajo})` : 'Supervisor';
+            const summary = `📋 *INFORME GESTIONES EPP / HERRAMIENTAS APROBADAS*\n• *Supervisor:* ${supTag}\n\n` +
+                rows.map(r => `• *${r[1]}* | ${r[2]} | Cód: *${r[5]}*\n  ${r[3]}`).join('\n\n');
+            generateAndSharePdf(`Informe_EPP_Supervisor_${activeLicenseProfile?.legajo || 'SUP'}.pdf`, `Gestiones EPP/Herramientas - ${supTag}`, headers, rows, mode, summary);
+        }
+
         function approveAndSendEppToNacho(channel) {
             const legajo = activeLicenseProfile ? String(activeLicenseProfile.legajo || '').trim().toUpperCase() : '';
             const sup = AUTHORIZED_EPP_SUPERVISORS[legajo];
@@ -2028,21 +2540,37 @@
             const detailLines = rawPaste
                 ? rawPaste.split(/\r?\n/).filter(l => l.trim().startsWith('•') && !l.includes('N° Solicitud') && !l.includes('Supervisor:')).join('\n')
                 : '(Ver detalle en solicitud adjunta)';
+            const approvedAt = new Date().toLocaleString('es-AR');
+
+            saveSupervisorEppApprovalEntry({
+                reqCode,
+                techInfo,
+                detailSummary: detailLines,
+                supLegajo: sup.legajo,
+                supName: sup.name,
+                gestCode,
+                channel: channel === 'mail' ? 'MAIL' : 'WHATSAPP',
+                approvedAt
+            });
 
             const nachoBody = `Hola Nacho,\n\nTe envío aprobado por sistema el siguiente pedido de Herramientas / EPP:\n\n` +
                 `• N° Solicitud: ${reqCode}\n` +
                 `• Almacén / Técnico: ${techInfo}\n` +
                 `• Autorizado por Supervisor: ${sup.name} (${sup.legajo})\n` +
                 `• Código de Gestión: ${gestCode}\n` +
-                `• Fecha / Hora Aprobación: ${new Date().toLocaleString('es-AR')}\n\n` +
+                `• Fecha / Hora Aprobación: ${approvedAt}\n\n` +
                 `Detalle solicitado:\n${detailLines}\n\nSaludos,\n${sup.name}`;
 
             if (channel === 'mail') {
-                window.location.href = `mailto:?subject=${encodeURIComponent(`Pedido Aprobado EPP/Herramientas - ${reqCode} (${techInfo})`)}&body=${encodeURIComponent(nachoBody)}`;
+                openOfficialMailComposer(
+                    `Pedido Aprobado EPP/Herramientas - ${reqCode} (${techInfo})`,
+                    nachoBody,
+                    'Envío directo a Nacho (Depósito)'
+                );
             } else {
                 window.open(`https://wa.me/?text=${encodeURIComponent(nachoBody)}`, '_blank');
             }
-            showToast(`Pedido ${reqCode} aprobado. Ahora enviá el Código de Gestión ${gestCode} al técnico.`, 'success');
+            showToast(`Pedido ${reqCode} aprobado y guardado en tu Informe de Gestiones.`, 'success');
         }
 
         function copySupervisorAuthCode() {
@@ -4495,6 +5023,112 @@ Responde ÚNICAMENTE con JSON válido:
         // =========================================================
         // 8. EXPORTACIONES PDF / EXCEL (.CSV) + WHATSAPP / MAIL
         // =========================================================
+        const SAVED_MAIL_RECIPIENTS_KEY = 'tecostock_saved_mail_recipients_v1';
+
+        function getSavedMailRecipients() {
+            try {
+                const raw = localStorage.getItem(SAVED_MAIL_RECIPIENTS_KEY);
+                const list = raw ? JSON.parse(raw) : [];
+                return Array.isArray(list) ? list : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function rememberMailRecipient(email) {
+            const clean = String(email || '').trim().toLowerCase();
+            if (!clean || !clean.includes('@')) return;
+            const current = getSavedMailRecipients().filter(e => e !== clean);
+            current.unshift(clean);
+            try {
+                localStorage.setItem(SAVED_MAIL_RECIPIENTS_KEY, JSON.stringify(current.slice(0, 6)));
+            } catch (e) {}
+        }
+
+        function renderSavedMailRecipientsChips() {
+            const bar = document.getElementById('mail-saved-recipients-bar');
+            if (!bar) return;
+            const list = getSavedMailRecipients();
+            if (list.length === 0) {
+                bar.innerHTML = `<span class="text-[10px] text-slate-500">Los correos que uses quedarán guardados acá para tocarlos en 1 segundo.</span>`;
+                return;
+            }
+            bar.innerHTML = `<span class="text-[10px] font-bold text-slate-400 mr-1">Recientes:</span>` + list.map(addr => `
+                <button type="button" onclick="document.getElementById('mail-composer-to').value='${addr}'" class="px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-blue-600/30 border border-slate-700 text-[11px] font-semibold text-blue-300 transition-all">
+                    ${addr}
+                </button>
+            `).join('');
+        }
+
+        function openOfficialMailComposer(subject, body, attachmentFilename = '') {
+            const modal = document.getElementById('mail-composer-modal');
+            const toInput = document.getElementById('mail-composer-to');
+            const subjInput = document.getElementById('mail-composer-subject');
+            const bodyInput = document.getElementById('mail-composer-body');
+            const attBox = document.getElementById('mail-attachment-notice');
+            const attText = document.getElementById('mail-attachment-notice-text');
+
+            const saved = getSavedMailRecipients();
+            if (toInput) toInput.value = saved[0] || '';
+            if (subjInput) subjInput.value = subject || '';
+            if (bodyInput) bodyInput.value = body || '';
+
+            if (attBox && attText) {
+                if (attachmentFilename && attachmentFilename.includes('.')) {
+                    attText.textContent = `Archivo "${attachmentFilename}" descargado en tu equipo por si querés adjuntarlo al mail.`;
+                    attBox.classList.remove('hidden');
+                } else {
+                    attBox.classList.add('hidden');
+                }
+            }
+
+            renderSavedMailRecipientsChips();
+            if (modal) modal.classList.remove('hidden');
+        }
+
+        function closeMailComposerModal() {
+            const modal = document.getElementById('mail-composer-modal');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        function copyMailComposerBody() {
+            const txt = document.getElementById('mail-composer-body')?.value || '';
+            copyTextFallback(txt);
+            showToast('Texto del informe copiado al portapapeles.', 'success');
+        }
+
+        function dispatchOfficialMail(provider) {
+            const to = (document.getElementById('mail-composer-to')?.value || '').trim();
+            const subject = (document.getElementById('mail-composer-subject')?.value || '').trim();
+            const body = (document.getElementById('mail-composer-body')?.value || '').trim();
+
+            if (!to || !to.includes('@')) {
+                showToast('Ingresá un correo electrónico destinatario válido.', 'warning');
+                document.getElementById('mail-composer-to')?.focus();
+                return;
+            }
+
+            rememberMailRecipient(to);
+            closeMailComposerModal();
+
+            const encTo = encodeURIComponent(to);
+            const encSubj = encodeURIComponent(subject);
+            const encBody = encodeURIComponent(body.slice(0, 3500));
+
+            if (provider === 'hotmail') {
+                const hotmailUrl = `https://outlook.live.com/mail/0/deeplink/compose?to=${encTo}&subject=${encSubj}&body=${encBody}`;
+                window.open(hotmailUrl, '_blank');
+                showToast(`Abriendo Hotmail / Outlook para enviar a ${to}...`, 'success');
+            } else if (provider === 'gmail') {
+                const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encTo}&su=${encSubj}&body=${encBody}`;
+                window.open(gmailUrl, '_blank');
+                showToast(`Abriendo Gmail para enviar a ${to}...`, 'success');
+            } else {
+                window.location.href = `mailto:${encTo}?subject=${encSubj}&body=${encBody}`;
+                showToast(`Abriendo App de Correo para ${to}...`, 'success');
+            }
+        }
+
         function downloadCsvFile(filename, headers, rows) {
             const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
             const csv = '\uFEFF' + [headers.map(esc).join(';'), ...rows.map(r => r.map(esc).join(';'))].join('\r\n');
@@ -4526,9 +5160,49 @@ Responde ÚNICAMENTE con JSON válido:
             if (mode === 'whatsapp') {
                 window.open(`https://wa.me/?text=${encodeURIComponent(textBody.slice(0, 3500))}`, '_blank');
             } else if (mode === 'mail') {
-                window.location.href = `mailto:?subject=${encodeURIComponent(title + ' - ' + currentAlmacenCode)}&body=${encodeURIComponent(textBody.slice(0, 3500))}`;
+                openOfficialMailComposer(`${title} - Almacén ${currentAlmacenCode}`, textBody, filename);
             } else {
                 showToast(`Archivo ${filename} descargado.`, 'success');
+            }
+        }
+
+        function handleExcelOrMail(filename, title, headers, rows, mode) {
+            downloadCsvFile(filename, headers, rows);
+            if (mode === 'mail') {
+                const body = `${title} - Almacén ${currentAlmacenCode}\n\n` + rows.map(r => r.join(' | ')).join('\n');
+                openOfficialMailComposer(`${title} - Almacén ${currentAlmacenCode}`, body, filename);
+            } else {
+                showToast(`Excel ${filename} descargado.`, 'success');
+            }
+        }
+
+        function exportStockToExcel(mode) {
+            const headers = ['SAP', 'Tec', 'Descripcion', 'Stock_Actual', 'Stock_Ideal', 'Stock_SAP', 'Dif_SAP'];
+            const rows = cachedMaterials.map(m => {
+                const actual = Number(m.stock || 0);
+                const ideal = Number(m.ideal || 0);
+                const sapVal = Number(m.sapStock || 0);
+                return [m.sap, m.tech, m.desc, actual, ideal, sapVal, actual - sapVal];
+            });
+            handleExcelOrMail(`Stock_${currentAlmacenCode}.csv`, 'Inventario de Stock', headers, rows, mode);
+        }
+
+        function shareSingleRecuperado(serial, mode) {
+            const eq = cachedEquipments.find(e => e.serial === serial);
+            if (!eq) return;
+            const meta = getPedidoSolicitanteMeta();
+            const isReturned = eq.status === 'DEVUELTO_DEPOSITO';
+            const estadoTxt = isReturned ? `DEVUELTO A DEPÓSITO (${eq.returnedDate || '-'})` : 'PENDIENTE DEVOLUCIÓN A DEPÓSITO';
+            const msg = `📦 *INFORME EQUIPO RECUPERADO [R]*\n` +
+                `• *Almacén / Técnico:* ${meta.almacen} (Legajo ${meta.legajo})\n` +
+                `• *OT de Retiro:* ${eq.ot || '-'}\n` +
+                `• *Serie / MAC:* *${eq.serial}*\n` +
+                `• *Fecha Retiro:* ${eq.date || '-'}\n` +
+                `• *Estado:* *${estadoTxt}*`;
+            if (mode === 'whatsapp') {
+                window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+            } else {
+                openOfficialMailComposer(`Equipo Recuperado ${eq.serial} - ${meta.almacen}`, msg.replace(/\*/g, ''));
             }
         }
 
@@ -4616,7 +5290,7 @@ Responde ÚNICAMENTE con JSON válido:
             if (mode === 'whatsapp') {
                 window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
             } else {
-                window.location.href = `mailto:?subject=${encodeURIComponent(`Falla de Origen ${eq.serial} - ${meta.almacen}`)}&body=${encodeURIComponent(msg)}`;
+                openOfficialMailComposer(`Falla de Origen ${eq.serial} - ${meta.almacen}`, msg.replace(/\*/g, ''));
             }
         }
         function exportAllFallasOrigenToExcel(mode) {
@@ -4694,7 +5368,7 @@ Responde ÚNICAMENTE con JSON válido:
             if (mode === 'whatsapp') {
                 window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
             } else if (mode === 'mail') {
-                window.location.href = `mailto:?subject=${encodeURIComponent(`Comprobante Traspaso ${tipoLabel} - ${meta.almacen} a ${dest}`)}&body=${encodeURIComponent(msg)}`;
+                openOfficialMailComposer(`Comprobante Traspaso ${tipoLabel} - ${meta.almacen} a ${dest}`, msg.replace(/\*/g, ''));
             }
         }
         function exportAllTraspasosToExcel(mode, scope = 'ALL') {
@@ -4757,7 +5431,7 @@ Responde ÚNICAMENTE con JSON válido:
                     `• Patente Móvil: ${meta.patente}\n\n` +
                     `Detalle solicitado (SAP | Material | Cantidad):\n` +
                     getPedidoRows().map(r => `• [${r[0]}] ${r[1]} -> ${r[2]}`).join('\n');
-                window.location.href = `mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(body.slice(0, 3500))}`;
+                openOfficialMailComposer(title, body, filename);
             } else {
                 showToast(`Excel ${filename} descargado.`, 'success');
             }
@@ -4797,7 +5471,7 @@ Responde ÚNICAMENTE con JSON válido:
             if (mode === 'whatsapp') {
                 window.open(`https://wa.me/?text=${encodeURIComponent(summary.slice(0, 3500))}`, '_blank');
             } else if (mode === 'mail') {
-                window.location.href = `mailto:?subject=${encodeURIComponent(`Pedido Depósito - ${meta.almacen} (${meta.legajo})`)}&body=${encodeURIComponent(summary.slice(0, 3500))}`;
+                openOfficialMailComposer(`Pedido Depósito - ${meta.almacen} (${meta.legajo})`, summary.replace(/\*/g, ''), filename);
             } else {
                 showToast(`PDF ${filename} descargado.`, 'success');
             }
@@ -5289,6 +5963,8 @@ Responde ÚNICAMENTE con JSON válido:
                 if (rawSaved) {
                     const parsed = JSON.parse(rawSaved);
                     if (parsed && parsed.isMaster && APP_MASTER_KEYS.includes(parsed.key)) {
+                        applyUnlockedLicenseProfile(parsed);
+                    } else if (parsed && parsed.isDirectSupervisor && SUPERVISOR_DIRECT_KEYS[parsed.key]) {
                         applyUnlockedLicenseProfile(parsed);
                     } else if (parsed && parsed.legajo && parsed.almacen && parsed.patente && parsed.deviceId === CURRENT_DEVICE_ID) {
                         applyUnlockedLicenseProfile(parsed);
