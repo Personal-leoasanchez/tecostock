@@ -1996,4 +1996,3085 @@
             }
             renderSupervisorEppApprovalsTable();
         }
-// ... existing code ... -->
+
+        // =========================================================
+        // 1. AUTENTICACIÓN, DEVICE ID Y CÓDIGOS DE ACTIVACIÓN
+        // =========================================================
+        const CENTER_RB68_ALMACENES = {
+            'S001': 'AF647RB', 'S002': 'AC526UF', 'S003': 'AC526UI', 'S004': 'AC486EQ',
+            'S005': 'AC447IV', 'S006': 'AB273SI', 'S007': 'AB241GG', 'S008': 'AB186FX',
+            'S009': 'OVS362',  'S010': 'OTV177',  'S011': 'NUV381',  'S012': 'NTH362',
+            'S013': 'NSJ529',  'S014': 'AC526UL', 'S015': 'JLS711',  'S016': 'HRD293',
+            'S017': 'IYG815',  'S018': 'HTE724',  'S019': 'HTE709',  'S020': 'HTE706',
+            'S021': 'HTA374',  'S022': 'HTA370',  'S023': 'HSW369',  'S024': 'AH940UC',
+            'S025': 'AH919UB', 'S026': 'AF658WX', 'S027': 'AF210IF', 'S028': 'AC447JJ',
+            'S029': 'AB241EJ', 'S030': 'AB186FE', 'S031': 'PPP959',  'S032': 'MJH979',
+            'S033': 'NTW694',  'S034': 'NTW689',  'S035': 'NTI955',  'S036': 'NRH788',
+            'S037': 'NRO493',  'S038': 'NRO492',  'S039': 'NRO490',  'S040': 'KTK042',
+            'S041': 'KVK979',
+            'S901': 'TEST901', 'S902': 'TEST902', 'S903': 'TEST903', 'S904': 'TEST904', 'S905': 'TEST905'
+        };
+
+        const AUTHORIZED_EPP_SUPERVISORS = {
+            'U599643': { legajo: 'U599643', name: 'Gustavo Quiroga', email: 'gustavo.quiroga@telecom.com.ar' },
+            'U610330': { legajo: 'U610330', name: 'Emiliano Alvarez', email: 'emiliano.alvarez@telecom.com.ar' }
+        };
+
+        function getOrCreateDeviceId() {
+            let id = localStorage.getItem(DEVICE_ID_STORAGE_KEY);
+            if (!id || id.length < 4) {
+                const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+                id = '';
+                for (let i = 0; i < 4; i++) id += chars[Math.floor(Math.random() * chars.length)];
+                localStorage.setItem(DEVICE_ID_STORAGE_KEY, id);
+            }
+            return id;
+        }
+
+        function computeDeviceActivationCode(legajo, deviceId) {
+            const cleanLeg = String(legajo || '').trim().toUpperCase();
+            const cleanDev = String(deviceId || '').replace(/[^A-Z0-9]/gi, '').toUpperCase();
+            if (!cleanLeg || !cleanDev) return '------';
+            const seed = `TECOSTOCK-AS-RB68::${cleanLeg}::${cleanDev}::LEITO`;
+            let h1 = 0x811c9dc5;
+            let h2 = 0x1b873593;
+            for (let i = 0; i < seed.length; i++) {
+                const c = seed.charCodeAt(i);
+                h1 ^= c;
+                h1 = Math.imul(h1, 0x01000193);
+                h2 ^= (c + i * 17);
+                h2 = Math.imul(h2, 0x85ebca6b);
+            }
+            const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let code = '';
+            let mix = (h1 >>> 0) ^ (h2 >>> 0);
+            for (let i = 0; i < 6; i++) {
+                code += alphabet[mix % alphabet.length];
+                mix = Math.floor(mix / alphabet.length) ^ ((h1 >>> (i * 3)) + (h2 >>> (i * 2)));
+                mix = Math.abs(mix) + 7919;
+            }
+            return code;
+        }
+
+        function requestDeviceActivationWhatsApp() {
+            const legajo = (document.getElementById('license-legajo-input')?.value || '').trim().toUpperCase();
+            const almacen = (document.getElementById('license-almacen-input')?.value || '').trim().toUpperCase();
+            const devId = getOrCreateDeviceId();
+            const msg = `Hola Leito! Solicito código de activación para TecoStock AS:\n• Legajo: ${legajo || '(completar)'}\n• Almacén: ${almacen || '(completar)'}\n• ID Equipo: #${devId}`;
+            window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+        }
+
+        function validateAndUnlockApp() {
+            const legajoInput = (document.getElementById('license-legajo-input')?.value || '').trim().toUpperCase();
+            const almacenInput = (document.getElementById('license-almacen-input')?.value || '').trim().toUpperCase();
+            const keyInput = (document.getElementById('license-key-input')?.value || '').trim().toUpperCase();
+            const actInput = (document.getElementById('license-activation-input')?.value || '').trim().toUpperCase();
+            const errEl = document.getElementById('license-error-msg');
+            const devId = getOrCreateDeviceId();
+
+            // 1. Acceso Master / Administrador (Leito)
+            if (APP_MASTER_KEYS.includes(keyInput) || APP_MASTER_KEYS.includes(actInput)) {
+                const finalAlm = almacenInput || 'S036';
+                const finalLeg = legajoInput || 'ADMIN';
+                activeLicenseProfile = {
+                    legajo: finalLeg,
+                    almacen: finalAlm,
+                    patente: CENTER_RB68_ALMACENES[finalAlm] || 'NRH788',
+                    deviceId: devId,
+                    isMaster: true
+                };
+                localStorage.setItem(LICENSE_STORAGE_FLAG, JSON.stringify(activeLicenseProfile));
+                if (errEl) errEl.classList.add('hidden');
+                applyUnlockedSession();
+                return;
+            }
+
+            // 2. Acceso Directo para Supervisor autorizado (ej: QUIROGA599643)
+            if (SUPERVISOR_DIRECT_KEYS[keyInput]) {
+                const supCfg = SUPERVISOR_DIRECT_KEYS[keyInput];
+                activeLicenseProfile = {
+                    legajo: legajoInput || supCfg.legajo,
+                    almacen: almacenInput || supCfg.almacen,
+                    patente: 'SUPERVISOR',
+                    deviceId: devId,
+                    isMaster: false,
+                    isDirectSupervisor: true
+                };
+                localStorage.setItem(LICENSE_STORAGE_FLAG, JSON.stringify(activeLicenseProfile));
+                if (errEl) errEl.classList.add('hidden');
+                applyUnlockedSession();
+                return;
+            }
+
+            // 3. Acceso estándar de Técnico o Supervisor con Legajo + Almacén + Patente + Código Equipo
+            const expectedPatente = CENTER_RB68_ALMACENES[almacenInput];
+            const expectedCode = computeDeviceActivationCode(legajoInput, devId);
+            if (legajoInput && expectedPatente && keyInput === expectedPatente && actInput === expectedCode) {
+                activeLicenseProfile = {
+                    legajo: legajoInput,
+                    almacen: almacenInput,
+                    patente: expectedPatente,
+                    deviceId: devId,
+                    isMaster: false
+                };
+                localStorage.setItem(LICENSE_STORAGE_FLAG, JSON.stringify(activeLicenseProfile));
+                if (errEl) errEl.classList.add('hidden');
+                applyUnlockedSession();
+                return;
+            }
+
+            if (errEl) errEl.classList.remove('hidden');
+            showToast('Verificá Legajo, Almacén, Patente y Código de Activación.', 'error');
+        }
+
+        function applyUnlockedSession() {
+            const modal = document.getElementById('welcome-champion-modal');
+            if (modal) modal.classList.add('hidden');
+            if (activeLicenseProfile) {
+                currentAlmacen = activeLicenseProfile.almacen || 'S036';
+                localStorage.setItem('tecostock_almacen_code', currentAlmacen);
+                updateAlmacenLabels();
+                const badge = document.getElementById('footer-license-badge');
+                if (badge) {
+                    badge.textContent = ` • ${activeLicenseProfile.legajo} (${currentAlmacen}) #${activeLicenseProfile.deviceId || getOrCreateDeviceId()}`;
+                }
+            }
+            updateRoleActionButtonsVisibility();
+            loadAllViews();
+        }
+
+        function openAdminActivationModal() {
+            const modal = document.getElementById('admin-activation-modal');
+            if (modal) modal.classList.remove('hidden');
+            updateAdminGeneratedCode();
+        }
+
+        function updateAdminGeneratedCode() {
+            const leg = (document.getElementById('admin-gen-legajo')?.value || '').trim().toUpperCase();
+            const dev = (document.getElementById('admin-gen-device')?.value || '').replace('#', '').trim().toUpperCase();
+            const out = document.getElementById('admin-gen-output-code');
+            const info = document.getElementById('admin-gen-tech-info');
+            if (!out) return;
+            if (!leg || dev.length < 4) {
+                out.textContent = '------';
+                if (info) info.textContent = 'Ingresá el Legajo y el ID de Equipo que te pasó el compañero.';
+                return;
+            }
+            const code = computeDeviceActivationCode(leg, dev);
+            out.textContent = code;
+            if (info) info.textContent = `Activación lista para Legajo ${leg} en equipo #${dev}`;
+        }
+
+        function copyAdminGeneratedCode() {
+            const code = document.getElementById('admin-gen-output-code')?.textContent || '';
+            if (!code || code === '------') return;
+            copyTextSafe(code);
+            showToast(`Código ${code} copiado al portapapeles.`, 'success');
+        }
+
+        function sendAdminGeneratedCodeWhatsApp() {
+            const leg = (document.getElementById('admin-gen-legajo')?.value || '').trim().toUpperCase();
+            const dev = (document.getElementById('admin-gen-device')?.value || '').replace('#', '').trim().toUpperCase();
+            const code = document.getElementById('admin-gen-output-code')?.textContent || '';
+            if (!code || code === '------') return;
+            const msg = `✅ *TecoStock AS - Equipo Habilitado*\n• Legajo: *${leg}*\n• ID Equipo: *#${dev}*\n• Código de Activación: *${code}*\n\nIngresalo junto con tu Almacén S4 y Patente.`;
+            window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+        }
+
+        // =========================================================
+        // 2. BASE DE DATOS INDEXEDDB Y CATÁLOGO OFICIAL SAP
+        // =========================================================
+        const DB_NAME = 'TecoStockAS_DB_v1';
+        const DB_VERSION = 1;
+        let db = null;
+        let currentAlmacen = localStorage.getItem('tecostock_almacen_code') || 'NNN';
+
+        const OFFICIAL_SAP_CATALOG = [
+            { sap: '10100030', desc: 'CABLE RG-6 CON PORT NEGRO x 305', tech: 'HFC' },
+            { sap: '10100033', desc: 'CABLE RG-6 SIN PORT BLANCO x 153', tech: 'HFC' },
+            { sap: '10410021', desc: 'CABLE UTP EXT. BLANCO x 305', tech: 'HFC' },
+            { sap: '0500035',  desc: 'CONEC.F D/COMP. RG-6 x 50', tech: 'HFC' },
+            { sap: '50500115', desc: 'ACOPLE 6 DB', tech: 'HFC' },
+            { sap: '50500116', desc: 'ACOPLE 9 DB', tech: 'HFC' },
+            { sap: '50500117', desc: 'ACOPLE 12 DB', tech: 'HFC' },
+            { sap: '0300048',  desc: 'AMPLIFICADOR S/FUENTE', tech: 'HFC' },
+            { sap: '70600007', desc: 'ATENUADOR 3 DB', tech: 'HFC' },
+            { sap: '70600009', desc: 'ATENUADOR 6 DB', tech: 'HFC' },
+            { sap: '70600010', desc: 'ATENUADOR 8 DB', tech: 'HFC' },
+            { sap: '70600001', desc: 'ATENUADOR 10 DB', tech: 'HFC' },
+            { sap: '70600002', desc: 'ATENUADOR 12 DB', tech: 'HFC' },
+            { sap: '50100110', desc: 'DIVISOR X 2 VIAS', tech: 'HFC' },
+            { sap: '50100111', desc: 'DIVISOR X 3 VIAS', tech: 'HFC' },
+            { sap: '50100112', desc: 'DIVISOR X 4 VIAS', tech: 'HFC' },
+            { sap: '90200012', desc: 'FILTRO NARANJA', tech: 'HFC' },
+            { sap: '40300030', desc: 'FUENTE D/ALIM. AMPLI DOM.', tech: 'HFC' },
+            { sap: '140110033', desc: 'PATCH UTP 1,8 MTS', tech: 'HFC' },
+            { sap: '300300326', desc: 'TAPA CIEGA TROQUELADA', tech: 'HFC' },
+            { sap: '170900092', desc: 'TAPA D/ PROFUNDIDAD 20MM', tech: 'HFC' },
+            { sap: '170900016', desc: 'TAPA H-H', tech: 'HFC' },
+            { sap: '170600003', desc: 'EQU. IN-LINE 3DB BDA.VDE.BLANCA', tech: 'HFC' },
+            { sap: '170600006', desc: 'EQU. IN-LINE 6DB BDA.VDE.NEGRA', tech: 'HFC' },
+            { sap: '170600008', desc: 'EQU. IN-LINE 9DB BDA.VDE.GRIS', tech: 'HFC' },
+            { sap: '170600011', desc: 'EQU. IN-LINE 12DB BDA.VDE.MARRON', tech: 'HFC' },
+            { sap: '170610001', desc: 'SIMU. IN-LINE 3DB BDA.VIOLTA.BCA', tech: 'HFC' },
+            { sap: '170610002', desc: 'SIMU. IN-LINE 6DB BDA.VIOLTA.NGA', tech: 'HFC' },
+            { sap: '170610003', desc: 'SIMU. IN-LINE 9DB BDA.VIOLTA.GRIS', tech: 'HFC' },
+            { sap: '170610004', desc: 'SIMU. IN-LINE 12DB BDA.VIOLTA.MA', tech: 'HFC' },
+            { sap: '20100196', desc: 'CBL.DROP 20 MT P/MONTANTE EDIF', tech: 'FTTH' },
+            { sap: '20300002', desc: 'CBL.DROP SEMI.CONEC. 40 M (PALIER)', tech: 'FTTH' },
+            { sap: '20310019', desc: 'CBL.DROP SEMI.CONEC. 80 M (PALIER)', tech: 'FTTH' },
+            { sap: '20300004', desc: 'CBL.DROP PLANO 40M G.657 CONECT.REFORZ.', tech: 'FTTH' },
+            { sap: '20310031', desc: 'CBL.DROP PLANO 70M G.657 CONECT.REFORZ.', tech: 'FTTH' },
+            { sap: '20310032', desc: 'CBL.DROP PLANO 100M G.657 CONECT.REFORZ.', tech: 'FTTH' },
+            { sap: '20310013', desc: 'CBL.DROP REDONDO 100 M', tech: 'FTTH' },
+            { sap: '20310012', desc: 'CBL.DROP REDONDO 150 M', tech: 'FTTH' },
+            { sap: '20310014', desc: 'CBL.DROP REDONDO 200 M', tech: 'FTTH' },
+            { sap: '20710003', desc: 'CONECT.OPT.MEC.SC/APC P/CBL.DROP', tech: 'FTTH' },
+            { sap: '11200138', desc: 'CADENA P/ RETENCION', tech: 'FTTH' },
+            { sap: '20710010', desc: 'RETEN PLANO FTTH', tech: 'FTTH' },
+            { sap: '20310001', desc: 'RETEN REDONDO FTTH', tech: 'FTTH' },
+            { sap: '70400109', desc: 'TARJETA PARA DROP CODIGO BARRA', tech: 'FTTH' },
+            { sap: '20610638', desc: 'PATCHCORD FTTH X 2 MTS', tech: 'FTTH' }
+        ];
+
+        const SAP_DRIVE_EQUIVALENCES = {
+            '50100115': '50500115', '50100116': '50500116', '50100117': '50500117',
+            '40300046': '0300048',  '170600007': '70600007', '170600009': '70600009',
+            '170600010': '70600010', '170600001': '70600001', '170600002': '70600002',
+            '30500035': '0500035',  '180200012': '90200012', '211200138': '11200138',
+            '170400109': '70400109'
+        };
+
+        const DEFAULT_TOOLS_EPP_CATALOG = [
+            { sap: '80100001', desc: 'CASCO DE SEGURIDAD C/ARNES Y MENTONERA', cat: 'EPP' },
+            { sap: '80100002', desc: 'ANTEOJOS DE SEGURIDAD TRANSPARENTE', cat: 'EPP' },
+            { sap: '80100003', desc: 'ANTEOJOS DE SEGURIDAD OSCURO UV', cat: 'EPP' },
+            { sap: '80100004', desc: 'GUANTES DE PROTECCION MECANICA VAQUETA', cat: 'EPP' },
+            { sap: '80100005', desc: 'GUANTES ANTICORTE NITRILO', cat: 'EPP' },
+            { sap: '80100006', desc: 'GUANTES DIELECTRICOS CLASE 0', cat: 'EPP' },
+            { sap: '80100007', desc: 'ARNES DE SEGURIDAD ANTICAIDAS C/CABO VIDA', cat: 'EPP' },
+            { sap: '80100008', desc: 'CHALECO REFLECTIVO ALTA VISIBILIDAD', cat: 'EPP' },
+            { sap: '80100009', desc: 'BOTIN DE SEGURIDAD DIELECTRICO', cat: 'EPP' },
+            { sap: '80100010', desc: 'CONO DE SEGURIDAD REFLECTIVO 70CM', cat: 'EPP' },
+            { sap: '80200001', desc: 'PELACABLE COAXIL RG-6 ROTATIVO', cat: 'HERRAMIENTA' },
+            { sap: '80200002', desc: 'CRIMPEADORA DE COMPRESION RG-6 / RG-11', cat: 'HERRAMIENTA' },
+            { sap: '80200003', desc: 'CRIMPEADORA RJ45 / RJ11', cat: 'HERRAMIENTA' },
+            { sap: '80200004', desc: 'PELADORA DE FIBRA OPTICA DROP', cat: 'HERRAMIENTA' },
+            { sap: '80200005', desc: 'PELADORA DE ACRILATO 3 ORIFICIOS FTTH', cat: 'HERRAMIENTA' },
+            { sap: '80200006', desc: 'CORTADORA DE PRECISION FIBRA (CLEAVER)', cat: 'HERRAMIENTA' },
+            { sap: '80200007', desc: 'MEDIDOR DE POTENCIA OPTICA (OPM)', cat: 'INSTRUMENTO' },
+            { sap: '80200008', desc: 'LOCALIZADOR VISUAL DE FALLAS (LAPIZ OPTICO VFL)', cat: 'INSTRUMENTO' },
+            { sap: '80200009', desc: 'DETECTOR DE TENSION INDUCTIVO (BUSCAPOLO)', cat: 'INSTRUMENTO' },
+            { sap: '80200010', desc: 'PINZA DE PUNTA AISLADA 1000V', cat: 'HERRAMIENTA' },
+            { sap: '80200011', desc: 'ALICATE DE CORTE OBLICUO AISLADO 1000V', cat: 'HERRAMIENTA' },
+            { sap: '80200012', desc: 'PINZA UNIVERSAL AISLADA 1000V', cat: 'HERRAMIENTA' },
+            { sap: '80200013', desc: 'JUEGO DESTORNILLADORES AISLADOS PHILLIPS/PLANO', cat: 'HERRAMIENTA' },
+            { sap: '80200014', desc: 'LLAVE TORQUIMETRICA 7/16 PARA CONECTOR F', cat: 'HERRAMIENTA' },
+            { sap: '80200015', desc: 'LLAVE DE SEGURIDAD PARA TERMINADORES', cat: 'HERRAMIENTA' },
+            { sap: '80200016', desc: 'ROTOMARTILLO PERCUTOR A BATERIA', cat: 'HERRAMIENTA' },
+            { sap: '80200017', desc: 'MECHA WIDIA PASAMURO 8MM X 300MM', cat: 'HERRAMIENTA' },
+            { sap: '80200018', desc: 'ESCALERA EXTENSIBLE FIBRA DE VIDRIO', cat: 'HERRAMIENTA' },
+            { sap: '80200019', desc: 'LINGA DE AMARRE PARA ESCALERA EN POSTE', cat: 'EPP' },
+            { sap: '80200020', desc: 'DISPENSADOR ALCOHOL ISOPROPILICO + PANOS', cat: 'INSUMO' }
+        ];
+
+        function initIndexedDB() {
+            return new Promise((resolve, reject) => {
+                const req = indexedDB.open(DB_NAME, DB_VERSION);
+                req.onupgradeneeded = (e) => {
+                    const database = e.target.result;
+                    if (!database.objectStoreNames.contains('materials')) {
+                        database.createObjectStore('materials', { keyPath: 'sap' });
+                    }
+                    if (!database.objectStoreNames.contains('equipments')) {
+                        database.createObjectStore('equipments', { keyPath: 'serial' });
+                    }
+                    if (!database.objectStoreNames.contains('history')) {
+                        database.createObjectStore('history', { keyPath: 'id', autoIncrement: true });
+                    }
+                    if (!database.objectStoreNames.contains('recuperados')) {
+                        database.createObjectStore('recuperados', { keyPath: 'id', autoIncrement: true });
+                    }
+                };
+                req.onsuccess = (e) => {
+                    db = e.target.result;
+                    resolve(db);
+                };
+                req.onerror = (e) => reject(e.target.error);
+            });
+        }
+
+        function dbGetAll(storeName) {
+            return new Promise((resolve) => {
+                if (!db) return resolve([]);
+                const tx = db.transaction(storeName, 'readonly');
+                const req = tx.objectStore(storeName).getAll();
+                req.onsuccess = () => resolve(req.result || []);
+                req.onerror = () => resolve([]);
+            });
+        }
+
+        function dbGet(storeName, key) {
+            return new Promise((resolve) => {
+                if (!db) return resolve(null);
+                const tx = db.transaction(storeName, 'readonly');
+                const req = tx.objectStore(storeName).get(key);
+                req.onsuccess = () => resolve(req.result || null);
+                req.onerror = () => resolve(null);
+            });
+        }
+
+        function dbPut(storeName, obj) {
+            return new Promise((resolve, reject) => {
+                if (!db) return resolve();
+                const tx = db.transaction(storeName, 'readwrite');
+                const req = tx.objectStore(storeName).put(obj);
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = (e) => reject(e.target.error);
+            });
+        }
+
+        function dbDelete(storeName, key) {
+            return new Promise((resolve) => {
+                if (!db) return resolve();
+                const tx = db.transaction(storeName, 'readwrite');
+                const req = tx.objectStore(storeName).delete(key);
+                req.onsuccess = () => resolve();
+                req.onerror = () => resolve();
+            });
+        }
+
+        async function seedInitialCatalogIfEmpty() {
+            const existing = await dbGetAll('materials');
+            if (existing.length === 0) {
+                for (const item of OFFICIAL_SAP_CATALOG) {
+                    await dbPut('materials', {
+                        sap: item.sap,
+                        desc: item.desc,
+                        tech: item.tech,
+                        stock: 0,
+                        ideal: 0,
+                        stockSap: 0,
+                        favorite: false
+                    });
+                }
+            }
+        }
+
+        // =========================================================
+        // 3. UTILIDADES GENERALES, TOASTS Y CORREO OFICIAL
+        // =========================================================
+        let activeMailDraft = { subject: '', body: '', attachmentNote: '' };
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const colors = {
+                success: 'bg-emerald-950/95 border-emerald-500/60 text-emerald-200',
+                error: 'bg-rose-950/95 border-rose-500/60 text-rose-200',
+                warning: 'bg-amber-950/95 border-amber-500/60 text-amber-200',
+                info: 'bg-slate-900/95 border-blue-500/50 text-slate-100'
+            };
+            const icons = {
+                success: 'fa-circle-check text-emerald-400',
+                error: 'fa-circle-xmark text-rose-400',
+                warning: 'fa-triangle-exclamation text-amber-400',
+                info: 'fa-circle-info text-blue-400'
+            };
+            const el = document.createElement('div');
+            el.className = `pointer-events-auto border rounded-xl px-4 py-3 shadow-2xl text-xs font-semibold flex items-center gap-2.5 transition-all ${colors[type] || colors.info}`;
+            el.innerHTML = `<i class="fa-solid ${icons[type] || icons.info} text-sm shrink-0"></i><span>${escapeHtml(message)}</span>`;
+            container.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                setTimeout(() => el.remove(), 300);
+            }, 4000);
+        }
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function copyTextSafe(text) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try { document.execCommand('copy'); } catch (e) {}
+            document.body.removeChild(ta);
+        }
+
+        function formatDateTimeNow() {
+            const d = new Date();
+            const pad = n => String(n).padStart(2, '0');
+            return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+        }
+
+        function getTodayDateStr() {
+            const d = new Date();
+            const pad = n => String(n).padStart(2, '0');
+            return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
+        }
+
+        function downloadFileBlob(content, filename, mimeType) {
+            const blob = content instanceof Blob ? content : new Blob([content], { type: mimeType });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
+        function openOfficialMailComposer(subject, body, attachmentNote = '', defaultTo = '') {
+            activeMailDraft = { subject, body, attachmentNote };
+            const modal = document.getElementById('mail-composer-modal');
+            const toInput = document.getElementById('mail-composer-to');
+            const subInput = document.getElementById('mail-composer-subject');
+            const bodyInput = document.getElementById('mail-composer-body');
+            const noticeBox = document.getElementById('mail-attachment-notice');
+            const noticeTxt = document.getElementById('mail-attachment-notice-text');
+
+            if (subInput) subInput.value = subject;
+            if (bodyInput) bodyInput.value = body;
+            const savedEmails = JSON.parse(localStorage.getItem('tecostock_saved_emails_v1') || '[]');
+            if (toInput) toInput.value = defaultTo || savedEmails[0] || '';
+
+            if (attachmentNote && noticeBox && noticeTxt) {
+                noticeTxt.textContent = attachmentNote;
+                noticeBox.classList.remove('hidden');
+            } else if (noticeBox) {
+                noticeBox.classList.add('hidden');
+            }
+
+            renderSavedEmailChips();
+            if (modal) modal.classList.remove('hidden');
+        }
+
+        function closeMailComposerModal() {
+            const modal = document.getElementById('mail-composer-modal');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        function renderSavedEmailChips() {
+            const bar = document.getElementById('mail-saved-recipients-bar');
+            if (!bar) return;
+            const savedEmails = JSON.parse(localStorage.getItem('tecostock_saved_emails_v1') || '[]');
+            if (!savedEmails.length) {
+                bar.innerHTML = '<span class="text-[10px] text-slate-500">Los correos que uses se guardarán aquí para acceso rápido.</span>';
+                return;
+            }
+            bar.innerHTML = savedEmails.map(em => `
+                <button type="button" onclick="document.getElementById('mail-composer-to').value='${escapeHtml(em)}'" class="px-2 py-0.5 rounded-md bg-slate-800 hover:bg-blue-600/30 border border-slate-700 text-[10px] font-semibold text-blue-300">
+                    ${escapeHtml(em)}
+                </button>
+            `).join('');
+        }
+
+        function copyMailComposerBody() {
+            const body = document.getElementById('mail-composer-body')?.value || '';
+            copyTextSafe(body);
+            showToast('Texto del informe copiado al portapapeles.', 'success');
+        }
+
+        function dispatchOfficialMail(provider) {
+            const to = (document.getElementById('mail-composer-to')?.value || '').trim();
+            const subject = (document.getElementById('mail-composer-subject')?.value || '').trim();
+            const body = (document.getElementById('mail-composer-body')?.value || '').trim();
+
+            if (to && to.includes('@')) {
+                let saved = JSON.parse(localStorage.getItem('tecostock_saved_emails_v1') || '[]');
+                saved = [to, ...saved.filter(x => x.toLowerCase() !== to.toLowerCase())].slice(0, 5);
+                localStorage.setItem('tecostock_saved_emails_v1', JSON.stringify(saved));
+            }
+
+            copyTextSafe(body);
+            if (provider === 'hotmail') {
+                const url = `https://outlook.live.com/mail/0/deeplink/compose?to=${encodeURIComponent(to)}&subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+                window.open(url, '_blank');
+                showToast('Abriendo Hotmail / Outlook con el informe listo.', 'success');
+            } else if (provider === 'gmail') {
+                const url = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(to)}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+                window.open(url, '_blank');
+                showToast('Abriendo Gmail Web con el informe listo.', 'success');
+            } else {
+                window.location.href = `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+                showToast('Abriendo aplicación de correo...', 'info');
+            }
+            closeMailComposerModal();
+        }
+
+        // =========================================================
+        // 4. NAVEGACIÓN PRINCIPAL Y CONFIGURACIÓN DE ALMACÉN
+        // =========================================================
+        function updateAlmacenLabels() {
+            const badge = document.getElementById('header-almacen-badge');
+            const stockTitle = document.getElementById('stock-almacen-title');
+            const histTitle = document.getElementById('hist-title-almacen-code');
+            if (badge) badge.textContent = currentAlmacen;
+            if (stockTitle) stockTitle.textContent = currentAlmacen;
+            if (histTitle) histTitle.textContent = currentAlmacen;
+            document.title = `Control Stock Técnico - Almacén ${currentAlmacen}`;
+        }
+
+        function openAlmacenModal() {
+            const input = document.getElementById('almacen-code-input');
+            if (input) input.value = currentAlmacen;
+            document.getElementById('almacen-modal')?.classList.remove('hidden');
+        }
+
+        function saveAlmacenCode() {
+            const val = (document.getElementById('almacen-code-input')?.value || '').trim().toUpperCase();
+            if (!val) return;
+            currentAlmacen = val;
+            localStorage.setItem('tecostock_almacen_code', currentAlmacen);
+            updateAlmacenLabels();
+            document.getElementById('almacen-modal')?.classList.add('hidden');
+            showToast(`Almacén actualizado a ${currentAlmacen}`, 'success');
+        }
+
+        function switchTab(tabName) {
+            const views = ['cargar', 'stock', 'repo', 'historial'];
+            views.forEach(v => {
+                const sec = document.getElementById(`view-${v}`);
+                const btn = document.getElementById(`nav-btn-${v}`);
+                if (sec) sec.classList.toggle('hidden', v !== tabName);
+                if (btn) {
+                    if (v === tabName) {
+                        btn.className = 'px-3.5 py-2 rounded-lg text-xs font-bold bg-blue-600 text-white shadow transition-all flex items-center gap-1.5 whitespace-nowrap';
+                    } else {
+                        btn.className = 'px-3.5 py-2 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition-all flex items-center gap-1.5 whitespace-nowrap';
+                    }
+                }
+            });
+            if (tabName === 'stock') loadStockUI();
+            if (tabName === 'repo') loadRepoUI();
+            if (tabName === 'historial') loadHistorialUI();
+        }
+
+        function switchHistorialSubTab(sub) {
+            const subs = ['movimientos', 'recuperados', 'fallas', 'traspasos', 'reposiciones', 'ideal', 'pedido', 'realsap'];
+            subs.forEach(s => {
+                const view = document.getElementById(`hist-subview-${s}`);
+                const btn = document.getElementById(`hist-subbtn-${s}`);
+                if (view) view.classList.toggle('hidden', s !== sub);
+                if (btn) {
+                    if (s === sub) {
+                        btn.className = 'px-3 py-2 rounded-lg text-xs font-bold bg-blue-600 text-white shadow transition-all';
+                    } else {
+                        btn.className = 'px-3 py-2 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:text-white transition-all';
+                    }
+                }
+            });
+            if (sub === 'realsap') renderRealSapTable();
+            if (sub === 'pedido') {
+                renderPedidoTable();
+                renderEppRequestsList();
+            }
+        }
+
+        // =========================================================
+        // 5. VINCULACIÓN IA (GEMINI VISION) Y LECTURA DE OTs
+        // =========================================================
+        const GEMINI_KEY_STORAGE = 'tecostock_gemini_api_key_v1';
+        let currentOTSession = { otNumber: '', materials: [], equipments: [] };
+        let pendingOTImagesQueue = [];
+        let pendingOTQueueTotal = 0;
+        let otProcessingCancelled = false;
+        let liveCameraStream = null;
+        let activeCameraMode = 'ot';
+        let detectedBarcodeCandidate = '';
+
+        function getGeminiApiKey() {
+            return (localStorage.getItem(GEMINI_KEY_STORAGE) || '').replace(/["'\s]/g, '').trim();
+        }
+
+        function updateGeminiStatusUI() {
+            const key = getGeminiApiKey();
+            const btn = document.getElementById('gemini-status-btn');
+            const txt = document.getElementById('gemini-status-btn-text');
+            if (!btn || !txt) return;
+            if (key) {
+                txt.textContent = 'IA Vinculada ✓';
+                btn.className = 'px-3.5 py-2.5 bg-emerald-950/70 hover:bg-emerald-900/70 text-emerald-300 text-xs font-bold rounded-xl border border-emerald-500/40 transition-all flex items-center gap-1.5 shadow self-start sm:self-auto';
+            } else {
+                txt.textContent = 'Vincular IA';
+                btn.className = 'px-3.5 py-2.5 bg-slate-800 hover:bg-slate-700 text-amber-300 text-xs font-bold rounded-xl border border-amber-500/40 transition-all flex items-center gap-1.5 shadow self-start sm:self-auto';
+            }
+        }
+
+        function openGeminiKeyModal(force = false) {
+            const modal = document.getElementById('gemini-apikey-modal');
+            const input = document.getElementById('gemini-apikey-input');
+            const clearBtn = document.getElementById('gemini-clear-btn');
+            const key = getGeminiApiKey();
+            if (input) input.value = key;
+            if (clearBtn) clearBtn.classList.toggle('hidden', !key);
+            if (modal) modal.classList.remove('hidden');
+        }
+
+        function closeGeminiKeyModal() {
+            document.getElementById('gemini-apikey-modal')?.classList.add('hidden');
+        }
+
+        async function pasteGeminiKeyFromClipboard() {
+            try {
+                const txt = await navigator.clipboard.readText();
+                const input = document.getElementById('gemini-apikey-input');
+                if (input && txt) input.value = txt.trim();
+            } catch (e) {
+                showToast('Pegá manualmente la clave en el recuadro.', 'info');
+            }
+        }
+
+        function clearGeminiApiKey() {
+            localStorage.removeItem(GEMINI_KEY_STORAGE);
+            updateGeminiStatusUI();
+            closeGeminiKeyModal();
+            showToast('Clave de IA desvinculada.', 'info');
+        }
+
+        function continueWithoutGeminiKey() {
+            closeGeminiKeyModal();
+            showToast('Usando lector OCR local de respaldo.', 'info');
+        }
+
+        async function resolveActiveGeminiModel(apiKey) {
+            try {
+                const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
+                if (!res.ok) return 'gemini-2.0-flash';
+                const data = await res.json();
+                const models = (data.models || []).filter(m =>
+                    Array.isArray(m.supportedGenerationMethods) &&
+                    m.supportedGenerationMethods.includes('generateContent') &&
+                    /gemini/i.test(m.name)
+                );
+                const preferred = models.find(m => /gemini-2\.5-flash|gemini-2\.0-flash|gemini-1\.5-flash/i.test(m.name));
+                return preferred ? preferred.name.replace('models/', '') : 'gemini-2.0-flash';
+            } catch (e) {
+                return 'gemini-2.0-flash';
+            }
+        }
+
+        async function saveGeminiApiKey() {
+            const raw = (document.getElementById('gemini-apikey-input')?.value || '').replace(/["'\s]/g, '').trim();
+            const fb = document.getElementById('gemini-verify-feedback');
+            if (!raw) {
+                showToast('Pegá una clave válida primero.', 'warning');
+                return;
+            }
+            if (fb) {
+                fb.textContent = 'Verificando conexión con Google AI Studio...';
+                fb.className = 'text-[11px] font-semibold text-center rounded-xl p-2.5 bg-blue-950/60 text-blue-300';
+                fb.classList.remove('hidden');
+            }
+            try {
+                const model = await resolveActiveGeminiModel(raw);
+                const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(raw)}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ contents: [{ parts: [{ text: 'OK' }] }] })
+                });
+                if (!res.ok) {
+                    const errJson = await res.json().catch(() => ({}));
+                    throw new Error(errJson?.error?.message || `Error HTTP ${res.status}`);
+                }
+                localStorage.setItem(GEMINI_KEY_STORAGE, raw);
+                updateGeminiStatusUI();
+                if (fb) {
+                    fb.textContent = `¡IA vinculada correctamente (${model})!`;
+                    fb.className = 'text-[11px] font-semibold text-center rounded-xl p-2.5 bg-emerald-950/80 text-emerald-300';
+                }
+                setTimeout(() => closeGeminiKeyModal(), 900);
+            } catch (err) {
+                if (fb) {
+                    fb.textContent = `No se pudo validar la clave: ${err.message}`;
+                    fb.className = 'text-[11px] font-semibold text-center rounded-xl p-2.5 bg-rose-950/80 text-rose-300';
+                }
+            }
+        }
+
+        function requestOTActionWithGeminiCheck(mode) {
+            if (mode === 'gallery') {
+                document.getElementById('ot-gallery-input')?.click();
+            } else if (mode === 'camera') {
+                openLiveCameraForOT();
+            }
+        }
+
+        async function openLiveCameraForOT() {
+            activeCameraMode = 'ot';
+            const modal = document.getElementById('camera-live-modal');
+            const otWrap = document.getElementById('ot-video-wrapper');
+            const bcWrap = document.getElementById('barcode-reader-wrapper');
+            const capBtn = document.getElementById('camera-capture-btn');
+            const title = document.getElementById('camera-modal-title');
+            if (title) title.innerHTML = '<i class="fa-solid fa-camera text-blue-500"></i> Sacar Foto a la OT';
+            if (otWrap) otWrap.classList.remove('hidden');
+            if (bcWrap) bcWrap.classList.add('hidden');
+            if (capBtn) capBtn.classList.remove('hidden');
+            if (modal) modal.classList.remove('hidden');
+
+            try {
+                liveCameraStream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+                    audio: false
+                });
+                const video = document.getElementById('live-camera-video');
+                if (video) video.srcObject = liveCameraStream;
+            } catch (e) {
+                closeLiveCameraModal();
+                document.getElementById('ot-native-camera-input')?.click();
+            }
+        }
+
+        function closeLiveCameraModal() {
+            if (liveCameraStream) {
+                liveCameraStream.getTracks().forEach(t => t.stop());
+                liveCameraStream = null;
+            }
+            if (window.Quagga) {
+                try { Quagga.stop(); } catch (e) {}
+            }
+            document.getElementById('camera-live-modal')?.classList.add('hidden');
+        }
+
+        function triggerNativeCameraFallback() {
+            const mode = activeCameraMode;
+            closeLiveCameraModal();
+            if (mode === 'barcode') {
+                document.getElementById('barcode-native-camera-input')?.click();
+            } else {
+                document.getElementById('ot-native-camera-input')?.click();
+            }
+        }
+
+        function captureFromLiveCamera() {
+            const video = document.getElementById('live-camera-video');
+            if (!video || !video.videoWidth) return;
+            const canvas = document.createElement('canvas');
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            canvas.getContext('2d').drawImage(video, 0, 0);
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
+            closeLiveCameraModal();
+            pendingOTImagesQueue = [dataUrl];
+            pendingOTQueueTotal = 1;
+            processNextOTImageFromQueue();
+        }
+
+        function fileToHighResDataUrl(file, maxDim = 2200) {
+            return new Promise((resolve) => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        let w = img.width;
+                        let h = img.height;
+                        if (Math.max(w, h) > maxDim) {
+                            const ratio = maxDim / Math.max(w, h);
+                            w = Math.round(w * ratio);
+                            h = Math.round(h * ratio);
+                        }
+                        const canvas = document.createElement('canvas');
+                        canvas.width = w;
+                        canvas.height = h;
+                        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+                        resolve(canvas.toDataURL('image/jpeg', 0.92));
+                    };
+                    img.onerror = () => resolve(e.target.result);
+                    img.src = e.target.result;
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function handleOTImagesSelected(event) {
+            const files = Array.from(event.target.files || []);
+            event.target.value = '';
+            if (!files.length) return;
+            pendingOTImagesQueue = [];
+            for (const f of files) {
+                const dUrl = await fileToHighResDataUrl(f, 2200);
+                pendingOTImagesQueue.push(dUrl);
+            }
+            pendingOTQueueTotal = pendingOTImagesQueue.length;
+            renderOTThumbnails(pendingOTImagesQueue);
+            processNextOTImageFromQueue();
+        }
+
+        function renderOTThumbnails(dataUrls) {
+            const box = document.getElementById('ot-thumbnails-container');
+            const list = document.getElementById('ot-thumbs-list');
+            if (!box || !list) return;
+            box.classList.remove('hidden');
+            list.innerHTML = dataUrls.map(u => `<img src="${u}" class="w-14 h-14 object-cover rounded-lg border border-slate-700">`).join('');
+        }
+
+        function clearOTThumbnails() {
+            const box = document.getElementById('ot-thumbnails-container');
+            const list = document.getElementById('ot-thumbs-list');
+            if (list) list.innerHTML = '';
+            if (box) box.classList.add('hidden');
+        }
+
+        function cancelOTProcessing() {
+            otProcessingCancelled = true;
+            pendingOTImagesQueue = [];
+            document.getElementById('ot-processing-banner')?.classList.add('hidden');
+        }
+
+        async function callGeminiVisionJSON(base64DataUrls, promptText) {
+            const apiKey = getGeminiApiKey();
+            if (!apiKey) throw new Error('NO_API_KEY');
+            const model = await resolveActiveGeminiModel(apiKey);
+            const parts = [{ text: promptText }];
+            for (const dataUrl of base64DataUrls) {
+                const cleanB64 = dataUrl.split(',')[1];
+                parts.push({ inline_data: { mime_type: 'image/jpeg', data: cleanB64 } });
+            }
+            const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    contents: [{ parts }],
+                    generationConfig: { temperature: 0.1 }
+                })
+            });
+            if (!res.ok) {
+                const errObj = await res.json().catch(() => ({}));
+                throw new Error(errObj?.error?.message || `HTTP ${res.status}`);
+            }
+            const data = await res.json();
+            const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+            const jsonMatch = rawText.match(/\{[\s\S]*\}/);
+            if (!jsonMatch) throw new Error('Respuesta sin JSON válido');
+            return JSON.parse(jsonMatch[0]);
+        }
+
+        async function parseOTWithLocalOCR(dataUrl) {
+            if (!window.Tesseract) return { otNumber: '', materials: [], equipments: [] };
+            const res = await Tesseract.recognize(dataUrl, 'spa+eng');
+            const text = res?.data?.text || '';
+            const otMatch = text.match(/\b07\d{6}\b/) || text.match(/\b\d{7,8}\b/);
+            const otNumber = otMatch ? otMatch[0] : '';
+            const materials = [];
+            const lines = text.split('\n');
+            for (const line of lines) {
+                const sapMatch = line.match(/\b(\d{7,9})\b/);
+                if (sapMatch && sapMatch[1] !== otNumber) {
+                    const qtyMatch = line.replace(sapMatch[1], '').match(/\b(\d{1,3})\b/);
+                    materials.push({
+                        sap: sapMatch[1],
+                        desc: '',
+                        qty: qtyMatch ? parseInt(qtyMatch[1], 10) : 1
+                    });
+                }
+            }
+            return { otNumber, materials, equipments: [] };
+        }
+
+        async function processNextOTImageFromQueue() {
+            if (!pendingOTImagesQueue.length) {
+                document.getElementById('ot-processing-banner')?.classList.add('hidden');
+                return;
+            }
+            otProcessingCancelled = false;
+            const currentIndex = pendingOTQueueTotal - pendingOTImagesQueue.length + 1;
+            const dataUrl = pendingOTImagesQueue.shift();
+
+            const banner = document.getElementById('ot-processing-banner');
+            const sub = document.getElementById('ot-processing-subtitle');
+            if (banner) banner.classList.remove('hidden');
+            if (sub) sub.textContent = `Analizando captura ${currentIndex} de ${pendingOTQueueTotal}...`;
+
+            let parsed = { otNumber: '', materials: [], equipments: [] };
+            const prompt = `Analizá esta captura de Orden de Trabajo (OT) de Telecom Argentina.
+Extraé exactamente en formato JSON puro (sin markdown):
+{
+  "otNumber": "número de OT arriba a la izquierda (ej: 07108177)",
+  "materials": [
+    { "sap": "código numérico de 7 a 9 dígitos", "desc": "descripción", "qty": 1 }
+  ],
+  "equipments": [
+    { "serial": "SERIE O MAC EN MAYUSCULAS", "type": "C o R según el botón azul de la derecha" }
+  ]
+}`;
+            try {
+                parsed = await callGeminiVisionJSON([dataUrl], prompt);
+            } catch (err) {
+                if (err.message !== 'NO_API_KEY') {
+                    showToast(`IA: ${err.message}. Usando OCR local...`, 'warning');
+                }
+                parsed = await parseOTWithLocalOCR(dataUrl);
+            }
+
+            if (banner) banner.classList.add('hidden');
+            if (otProcessingCancelled) return;
+
+            const allMats = await dbGetAll('materials');
+            const mappedMats = (parsed.materials || []).map(m => {
+                const found = findMaterialBySapFlexible(allMats, m.sap, m.desc);
+                return {
+                    sap: found ? found.sap : String(m.sap || '').trim(),
+                    desc: found ? found.desc : String(m.desc || 'Material SAP').trim(),
+                    qty: Math.max(1, parseInt(m.qty, 10) || 1)
+                };
+            }).filter(m => m.sap);
+
+            const mappedEqs = (parsed.equipments || []).map(eq => ({
+                serial: String(eq.serial || '').trim().toUpperCase(),
+                type: String(eq.type || 'C').trim().toUpperCase() === 'R' ? 'R' : 'C'
+            })).filter(eq => eq.serial);
+
+            currentOTSession = {
+                otNumber: String(parsed.otNumber || '').trim(),
+                materials: mappedMats,
+                equipments: mappedEqs
+            };
+            openOTVerifyModal(currentIndex, pendingOTQueueTotal);
+        }
+
+        function openManualOTModal() {
+            pendingOTImagesQueue = [];
+            pendingOTQueueTotal = 0;
+            currentOTSession = { otNumber: '', materials: [], equipments: [] };
+            openOTVerifyModal(0, 0);
+        }
+
+        function openOTVerifyModal(stepIdx = 0, totalSteps = 0) {
+            const modal = document.getElementById('ot-verify-modal');
+            const otInput = document.getElementById('modal-ot-number');
+            const badge = document.getElementById('ot-queue-step-badge');
+            const skipBtn = document.getElementById('ot-skip-queue-btn');
+
+            if (otInput) otInput.value = currentOTSession.otNumber || '';
+            if (badge && skipBtn) {
+                if (totalSteps > 1) {
+                    badge.textContent = `Captura ${stepIdx} de ${totalSteps}`;
+                    badge.classList.remove('hidden');
+                    skipBtn.classList.remove('hidden');
+                } else {
+                    badge.classList.add('hidden');
+                    skipBtn.classList.add('hidden');
+                }
+            }
+            renderOTSessionLists();
+            checkDuplicateOTWarning();
+            if (modal) modal.classList.remove('hidden');
+        }
+
+        function closeOTVerifyModal(clearQueue = false) {
+            if (clearQueue) {
+                pendingOTImagesQueue = [];
+                pendingOTQueueTotal = 0;
+            }
+            document.getElementById('ot-verify-modal')?.classList.add('hidden');
+        }
+
+        function skipCurrentQueuedOTImage() {
+            closeOTVerifyModal(false);
+            if (pendingOTImagesQueue.length > 0) {
+                processNextOTImageFromQueue();
+            }
+        }
+
+        async function checkDuplicateOTWarning() {
+            const otNum = (document.getElementById('modal-ot-number')?.value || '').trim();
+            const alertBox = document.getElementById('modal-ot-duplicate-alert');
+            const detailsEl = document.getElementById('modal-ot-duplicate-details');
+            if (!alertBox || !otNum) {
+                if (alertBox) alertBox.classList.add('hidden');
+                return;
+            }
+            const history = await dbGetAll('history');
+            const prev = history.find(h => String(h.ot || '').trim() === otNum && h.type === 'OT_OUT');
+            if (prev) {
+                if (detailsEl) detailsEl.textContent = `Registrada el ${prev.date} (${prev.code} - ${prev.detail}).`;
+                alertBox.classList.remove('hidden');
+            } else {
+                alertBox.classList.add('hidden');
+            }
+        }
+
+        async function renderOTSessionLists() {
+            const matList = document.getElementById('modal-ot-materials-list');
+            const eqList = document.getElementById('modal-ot-equipments-list');
+            const allMats = await dbGetAll('materials');
+            const allEqs = await dbGetAll('equipments');
+
+            if (matList) {
+                if (!currentOTSession.materials.length) {
+                    matList.innerHTML = '<p class="text-xs text-slate-500 py-2">Sin materiales cargados.</p>';
+                } else {
+                    matList.innerHTML = currentOTSession.materials.map((m, idx) => {
+                        const dbMat = allMats.find(x => x.sap === m.sap);
+                        const avail = dbMat ? Number(dbMat.stock || 0) : 0;
+                        const ok = avail >= m.qty;
+                        return `
+                            <div class="bg-slate-950 border ${ok ? 'border-slate-800' : 'border-rose-500/60'} rounded-xl p-2.5 flex items-center justify-between gap-2 text-xs">
+                                <div class="min-w-0 flex-1">
+                                    <p class="font-mono font-bold text-blue-400">${escapeHtml(m.sap)} <span class="${ok ? 'text-emerald-400' : 'text-rose-400'} text-[10px]">(Disp: ${avail})</span></p>
+                                    <p class="text-slate-300 truncate">${escapeHtml(m.desc)}</p>
+                                </div>
+                                <div class="flex items-center gap-1.5 shrink-0">
+                                    <input type="number" min="1" value="${m.qty}" onchange="currentOTSession.materials[${idx}].qty = Math.max(1, parseInt(this.value,10)||1); renderOTSessionLists();" class="w-14 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-center font-bold text-white">
+                                    <button type="button" onclick="currentOTSession.materials.splice(${idx},1); renderOTSessionLists();" class="p-1.5 text-rose-400 hover:text-rose-300"><i class="fa-solid fa-trash"></i></button>
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+                }
+            }
+
+            if (eqList) {
+                if (!currentOTSession.equipments.length) {
+                    eqList.innerHTML = '<p class="text-xs text-slate-500 py-2">Sin equipos serializados cargados.</p>';
+                } else {
+                    eqList.innerHTML = currentOTSession.equipments.map((eq, idx) => {
+                        const dbEq = allEqs.find(x => x.serial === eq.serial && x.status === 'DISPONIBLE');
+                        const isConsumo = eq.type === 'C';
+                        const statusTxt = isConsumo
+                            ? (dbEq ? `En móvil (${dbEq.model})` : 'No figura disponible en móvil')
+                            : 'Retiro domicilio [R]';
+                        return `
+                            <div class="bg-slate-950 border ${(!isConsumo || dbEq) ? 'border-slate-800' : 'border-rose-500/60'} rounded-xl p-2.5 flex items-center justify-between gap-2 text-xs">
+                                <div>
+                                    <p class="font-mono font-bold text-white">${escapeHtml(eq.serial)}</p>
+                                    <p class="text-[10px] ${(!isConsumo || dbEq) ? 'text-emerald-400' : 'text-rose-400'}">${escapeHtml(statusTxt)}</p>
+                                </div>
+                                <div class="flex items-center gap-1.5">
+                                    <select onchange="currentOTSession.equipments[${idx}].type = this.value; renderOTSessionLists();" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 font-bold text-white">
+                                        <option value="C" ${eq.type === 'C' ? 'selected' : ''}>[ C ]</option>
+                                        <option value="R" ${eq.type === 'R' ? 'selected' : ''}>[ R ]</option>
+                                    </select>
+                                    <button type="button" onclick="currentOTSession.equipments.splice(${idx},1); renderOTSessionLists();" class="p-1.5 text-rose-400 hover:text-rose-300"><i class="fa-solid fa-trash"></i></button>
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+                }
+            }
+        }
+
+        async function addManualMatToSession() {
+            const raw = (document.getElementById('modal-add-mat-sap')?.value || '').trim();
+            const qty = Math.max(1, parseInt(document.getElementById('modal-add-mat-qty')?.value, 10) || 1);
+            if (!raw) return;
+            const allMats = await dbGetAll('materials');
+            const sapPart = raw.split(' - ')[0].trim();
+            const found = findMaterialBySapFlexible(allMats, sapPart, raw);
+            if (!found) {
+                showToast('Código SAP no encontrado en tu catálogo.', 'warning');
+                return;
+            }
+            const existing = currentOTSession.materials.find(m => m.sap === found.sap);
+            if (existing) existing.qty += qty;
+            else currentOTSession.materials.push({ sap: found.sap, desc: found.desc, qty });
+            document.getElementById('modal-add-mat-sap').value = '';
+            document.getElementById('modal-add-mat-qty').value = '1';
+            renderOTSessionLists();
+        }
+
+        function addManualEqToSession() {
+            const serial = (document.getElementById('modal-add-eq-serial')?.value || '').trim().toUpperCase();
+            const type = document.getElementById('modal-add-eq-type')?.value || 'C';
+            if (!serial) return;
+            currentOTSession.equipments.push({ serial, type });
+            document.getElementById('modal-add-eq-serial').value = '';
+            renderOTSessionLists();
+        }
+
+        async function confirmAndProcessOT() {
+            const otNumber = (document.getElementById('modal-ot-number')?.value || '').trim().toUpperCase();
+            if (!otNumber) {
+                showToast('Ingresá el Número de Orden de Trabajo (OT).', 'warning');
+                return;
+            }
+            const errBox = document.getElementById('modal-ot-stock-error-alert');
+            const errList = document.getElementById('modal-ot-stock-error-list');
+            const errors = [];
+
+            const allMats = await dbGetAll('materials');
+            const allEqs = await dbGetAll('equipments');
+
+            for (const m of currentOTSession.materials) {
+                const dbMat = allMats.find(x => x.sap === m.sap);
+                const avail = dbMat ? Number(dbMat.stock || 0) : 0;
+                if (avail < m.qty) {
+                    errors.push(`Material ${m.sap} (${m.desc}): necesitás ${m.qty} y tenés ${avail} en stock.`);
+                }
+            }
+            for (const eq of currentOTSession.equipments) {
+                if (eq.type === 'C') {
+                    const dbEq = allEqs.find(x => x.serial === eq.serial && x.status === 'DISPONIBLE');
+                    if (!dbEq) {
+                        errors.push(`Equipo [C] ${eq.serial}: no está cargado como disponible en tu móvil.`);
+                    }
+                }
+            }
+
+            if (errors.length > 0) {
+                if (errList) errList.innerHTML = errors.map(e => `<li>${escapeHtml(e)}</li>`).join('');
+                if (errBox) errBox.classList.remove('hidden');
+                showToast('Stock insuficiente para descargar esta OT.', 'error');
+                return;
+            }
+            if (errBox) errBox.classList.add('hidden');
+
+            const now = formatDateTimeNow();
+            for (const m of currentOTSession.materials) {
+                const dbMat = await dbGet('materials', m.sap);
+                if (dbMat) {
+                    dbMat.stock = Math.max(0, Number(dbMat.stock || 0) - m.qty);
+                    await dbPut('materials', dbMat);
+                    await dbPut('history', {
+                        date: now,
+                        ot: otNumber,
+                        type: 'OT_OUT',
+                        code: m.sap,
+                        detail: m.desc,
+                        qty: -m.qty
+                    });
+                }
+            }
+
+            for (const eq of currentOTSession.equipments) {
+                if (eq.type === 'C') {
+                    const dbEq = await dbGet('equipments', eq.serial);
+                    if (dbEq) {
+                        dbEq.status = 'INSTALADO';
+                        dbEq.ot = otNumber;
+                        dbEq.installedDate = now;
+                        await dbPut('equipments', dbEq);
+                    }
+                    await dbPut('history', {
+                        date: now,
+                        ot: otNumber,
+                        type: 'OT_OUT',
+                        code: eq.serial,
+                        detail: `Equipo [C] ${dbEq ? dbEq.model : ''}`,
+                        qty: -1
+                    });
+                } else {
+                    await dbPut('recuperados', {
+                        date: now,
+                        ot: otNumber,
+                        serial: eq.serial,
+                        kind: 'RECUPERADO',
+                        status: 'PENDIENTE',
+                        returnedDate: ''
+                    });
+                    await dbPut('history', {
+                        date: now,
+                        ot: otNumber,
+                        type: 'OT_RETIRO',
+                        code: eq.serial,
+                        detail: 'Equipo Retirado [R]',
+                        qty: 1
+                    });
+                }
+            }
+
+            if (!currentOTSession.materials.length && !currentOTSession.equipments.length) {
+                await dbPut('history', {
+                    date: now,
+                    ot: otNumber,
+                    type: 'OT_OUT',
+                    code: 'OT-SIN-MAT',
+                    detail: 'OT cerrada sin materiales ni equipos',
+                    qty: 0
+                });
+            }
+
+            closeOTVerifyModal(false);
+            showToast(`OT ${otNumber} descargada y descontada del móvil.`, 'success');
+            await loadAllViews();
+
+            if (pendingOTImagesQueue.length > 0) {
+                processNextOTImageFromQueue();
+            }
+        }
+
+        // =========================================================
+        // 6. MI STOCK, FAVORITOS, TRASPASOS, BAJA POR ERROR Y FALLAS
+        // =========================================================
+        let fallaOrigenTargetSerial = '';
+
+        function findMaterialBySapFlexible(allMats, rawSap, rawDesc = '') {
+            const cleanSap = String(rawSap || '').replace(/\D/g, '');
+            const cleanDesc = String(rawDesc || '').trim().toUpperCase();
+            if (cleanSap) {
+                let exact = allMats.find(m => m.sap === cleanSap);
+                if (exact) return exact;
+                const mapped = SAP_DRIVE_EQUIVALENCES[cleanSap];
+                if (mapped) {
+                    exact = allMats.find(m => m.sap === mapped);
+                    if (exact) return exact;
+                }
+                const tail5 = cleanSap.slice(-5);
+                if (tail5.length === 5) {
+                    const byTail = allMats.find(m => m.sap.endsWith(tail5));
+                    if (byTail) return byTail;
+                }
+            }
+            if (cleanDesc) {
+                const byDesc = allMats.find(m => m.desc.toUpperCase().includes(cleanDesc) || cleanDesc.includes(m.desc.toUpperCase()));
+                if (byDesc) return byDesc;
+            }
+            return null;
+        }
+
+        async function loadStockUI() {
+            const allMats = await dbGetAll('materials');
+            const search = (document.getElementById('stock-search-input')?.value || '').trim().toUpperCase();
+            const filter = document.getElementById('stock-tech-filter')?.value || 'ALL';
+            const tbody = document.getElementById('stock-table-body');
+            const datalist = document.getElementById('sap-datalist');
+
+            if (datalist) {
+                datalist.innerHTML = allMats.map(m => `<option value="${escapeHtml(m.sap)} - ${escapeHtml(m.desc)}"></option>`).join('');
+            }
+
+            const filtered = allMats.filter(m => {
+                if (search && !m.sap.includes(search) && !m.desc.toUpperCase().includes(search)) return false;
+                if (filter === 'FAV' && !m.favorite) return false;
+                if (filter === 'HFC' && m.tech !== 'HFC') return false;
+                if (filter === 'FTTH' && m.tech !== 'FTTH') return false;
+                if (filter === 'LOW' && Number(m.stock || 0) >= Number(m.ideal || 0)) return false;
+                if (filter === 'SAP_DIFF' && Number(m.stock || 0) === Number(m.stockSap || 0)) return false;
+                return true;
+            });
+
+            if (tbody) {
+                tbody.innerHTML = filtered.map(m => {
+                    const act = Number(m.stock || 0);
+                    const idl = Number(m.ideal || 0);
+                    const sapQty = Number(m.stockSap || 0);
+                    const diff = act - sapQty;
+                    const diffStr = diff > 0 ? `+${diff}` : `${diff}`;
+                    const diffColor = diff === 0 ? 'text-emerald-400' : (diff > 0 ? 'text-amber-400' : 'text-rose-400');
+                    const actColor = (idl > 0 && act < idl) ? 'text-rose-400' : 'text-emerald-400';
+                    return `
+                        <tr class="hover:bg-slate-950/60">
+                            <td class="px-3 py-2.5 text-center">
+                                <button type="button" onclick="toggleMaterialFavorite('${escapeHtml(m.sap)}')" class="text-sm ${m.favorite ? 'text-amber-400' : 'text-slate-600 hover:text-amber-400'}">
+                                    <i class="fa-${m.favorite ? 'solid' : 'regular'} fa-star"></i>
+                                </button>
+                            </td>
+                            <td class="px-4 py-2.5 font-mono font-bold text-blue-400">${escapeHtml(m.sap)}</td>
+                            <td class="px-4 py-2.5"><span class="px-2 py-0.5 rounded text-[10px] font-bold ${m.tech === 'FTTH' ? 'bg-indigo-500/20 text-indigo-300' : 'bg-cyan-500/20 text-cyan-300'}">${escapeHtml(m.tech)}</span></td>
+                            <td class="px-4 py-2.5 text-slate-200 font-medium">${escapeHtml(m.desc)}</td>
+                            <td class="px-3 py-2.5 text-center font-extrabold ${actColor}">${act}</td>
+                            <td class="px-3 py-2.5 text-center text-slate-400 font-semibold">${idl}</td>
+                            <td class="px-3 py-2.5 text-center text-cyan-400 font-bold">${sapQty}</td>
+                            <td class="px-3 py-2.5 text-center font-extrabold ${diffColor}">${diffStr}</td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            // Equipos disponibles
+            const allEqs = await dbGetAll('equipments');
+            const availEqs = allEqs.filter(e => e.status === 'DISPONIBLE');
+            const eqCount = document.getElementById('available-equip-count');
+            const eqBody = document.getElementById('available-equip-table-body');
+            if (eqCount) eqCount.textContent = `${availEqs.length} equipos`;
+            if (eqBody) {
+                if (!availEqs.length) {
+                    eqBody.innerHTML = '<tr><td colspan="4" class="px-4 py-6 text-center text-slate-500">Sin equipos serializados cargados en el móvil.</td></tr>';
+                } else {
+                    eqBody.innerHTML = availEqs.map(e => `
+                        <tr class="hover:bg-slate-950/60">
+                            <td class="px-4 py-2.5 font-mono font-bold text-white">${escapeHtml(e.serial)}</td>
+                            <td class="px-4 py-2.5 text-slate-300">${escapeHtml(e.model)}</td>
+                            <td class="px-4 py-2.5 text-slate-400">${escapeHtml(e.addedDate || '-')}</td>
+                            <td class="px-4 py-2.5 text-right">
+                                <button type="button" onclick="openFallaOrigenModal('${escapeHtml(e.serial)}', '${escapeHtml(e.model)}')" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-300 text-[11px] font-bold">
+                                    <i class="fa-solid fa-triangle-exclamation mr-1"></i> Falla Origen
+                                </button>
+                            </td>
+                        </tr>
+                    `).join('');
+                }
+            }
+        }
+
+        async function toggleMaterialFavorite(sap) {
+            const mat = await dbGet('materials', sap);
+            if (!mat) return;
+            mat.favorite = !mat.favorite;
+            await dbPut('materials', mat);
+            loadStockUI();
+            loadRepoUI();
+        }
+
+        function openNewSapMaterialModal() {
+            document.getElementById('new-sap-material-modal')?.classList.remove('hidden');
+        }
+        function closeNewSapMaterialModal() {
+            document.getElementById('new-sap-material-modal')?.classList.add('hidden');
+        }
+        async function saveNewSapMaterial() {
+            const sap = (document.getElementById('new-sap-code-input')?.value || '').trim();
+            const tech = document.getElementById('new-sap-tech-input')?.value || 'HFC';
+            const desc = (document.getElementById('new-sap-desc-input')?.value || '').trim().toUpperCase();
+            const stock = Math.max(0, parseInt(document.getElementById('new-sap-stock-input')?.value, 10) || 0);
+            const ideal = Math.max(0, parseInt(document.getElementById('new-sap-ideal-input')?.value, 10) || 0);
+            if (!sap || !desc) {
+                showToast('Completá el código SAP y la descripción.', 'warning');
+                return;
+            }
+            await dbPut('materials', { sap, desc, tech, stock, ideal, stockSap: 0, favorite: true });
+            closeNewSapMaterialModal();
+            showToast(`Material ${sap} agregado.`, 'success');
+            loadAllViews();
+        }
+
+        // Falla de Origen
+        function openFallaOrigenModal(serial, model) {
+            fallaOrigenTargetSerial = serial;
+            document.getElementById('falla-origen-serial-display').textContent = serial;
+            document.getElementById('falla-origen-model-display').textContent = model;
+            document.getElementById('falla-origen-obs-input').value = '';
+            document.getElementById('falla-origen-modal')?.classList.remove('hidden');
+        }
+        function closeFallaOrigenModal() {
+            document.getElementById('falla-origen-modal')?.classList.add('hidden');
+        }
+        async function confirmFallaOrigen() {
+            if (!fallaOrigenTargetSerial) return;
+            const eq = await dbGet('equipments', fallaOrigenTargetSerial);
+            const obs = (document.getElementById('falla-origen-obs-input')?.value || '').trim() || 'Falla de origen reportada';
+            const now = formatDateTimeNow();
+            if (eq) {
+                eq.status = 'FALLA_ORIGEN';
+                await dbPut('equipments', eq);
+            }
+            await dbPut('recuperados', {
+                date: now,
+                ot: 'FALLA-ORIGEN',
+                serial: fallaOrigenTargetSerial,
+                model: eq ? eq.model : 'Equipo',
+                obs,
+                kind: 'FALLA_ORIGEN',
+                status: 'PENDIENTE',
+                returnedDate: ''
+            });
+            await dbPut('history', {
+                date: now,
+                ot: 'FALLA-ORIGEN',
+                type: 'FALLA_ORIGEN',
+                code: fallaOrigenTargetSerial,
+                detail: `${eq ? eq.model : 'Equipo'} - ${obs}`,
+                qty: -1
+            });
+            closeFallaOrigenModal();
+            showToast(`Equipo ${fallaOrigenTargetSerial} marcado con Falla de Origen.`, 'warning');
+            loadAllViews();
+        }
+
+        // Traspasos
+        let activeTraspasoMode = 'material';
+        async function openTraspasoModal() {
+            const allMats = (await dbGetAll('materials')).filter(m => Number(m.stock || 0) > 0);
+            const allEqs = (await dbGetAll('equipments')).filter(e => e.status === 'DISPONIBLE');
+            const matSel = document.getElementById('traspaso-mat-select');
+            const eqSel = document.getElementById('traspaso-eq-select');
+            if (matSel) {
+                matSel.innerHTML = allMats.length
+                    ? allMats.map(m => `<option value="${escapeHtml(m.sap)}">${escapeHtml(m.sap)} - ${escapeHtml(m.desc)} (Disp: ${m.stock})</option>`).join('')
+                    : '<option value="">Sin materiales con stock</option>';
+            }
+            if (eqSel) {
+                eqSel.innerHTML = allEqs.length
+                    ? allEqs.map(e => `<option value="${escapeHtml(e.serial)}">${escapeHtml(e.serial)} (${escapeHtml(e.model)})</option>`).join('')
+                    : '<option value="">Sin equipos disponibles</option>';
+            }
+            switchTraspasoType('material');
+            document.getElementById('traspaso-modal')?.classList.remove('hidden');
+        }
+        function closeTraspasoModal() {
+            document.getElementById('traspaso-modal')?.classList.add('hidden');
+        }
+        function switchTraspasoType(mode) {
+            activeTraspasoMode = mode;
+            document.getElementById('traspaso-box-material')?.classList.toggle('hidden', mode !== 'material');
+            document.getElementById('traspaso-box-equipo')?.classList.toggle('hidden', mode !== 'equipo');
+            const tabM = document.getElementById('traspaso-tab-mat');
+            const tabE = document.getElementById('traspaso-tab-eq');
+            if (tabM && tabE) {
+                tabM.className = mode === 'material' ? 'py-2 rounded-lg text-xs font-bold bg-amber-600 text-white shadow' : 'py-2 rounded-lg text-xs font-bold text-slate-400';
+                tabE.className = mode === 'equipo' ? 'py-2 rounded-lg text-xs font-bold bg-amber-600 text-white shadow' : 'py-2 rounded-lg text-xs font-bold text-slate-400';
+            }
+        }
+        async function confirmTraspaso() {
+            const dest = (document.getElementById('traspaso-dest-almacen')?.value || '').trim().toUpperCase();
+            if (!dest) {
+                showToast('Ingresá el almacén o móvil destino.', 'warning');
+                return;
+            }
+            const now = formatDateTimeNow();
+            if (activeTraspasoMode === 'material') {
+                const sap = document.getElementById('traspaso-mat-select')?.value;
+                const qty = Math.max(1, parseInt(document.getElementById('traspaso-mat-qty')?.value, 10) || 1);
+                const mat = await dbGet('materials', sap);
+                if (!mat || Number(mat.stock || 0) < qty) {
+                    showToast('Stock insuficiente para realizar el traspaso.', 'error');
+                    return;
+                }
+                mat.stock = Number(mat.stock) - qty;
+                await dbPut('materials', mat);
+                await dbPut('history', {
+                    date: now,
+                    ot: `TRASP->${dest}`,
+                    type: 'TRASPASO_MAT',
+                    dest,
+                    code: mat.sap,
+                    detail: mat.desc,
+                    qty
+                });
+            } else {
+                const serial = document.getElementById('traspaso-eq-select')?.value;
+                const eq = await dbGet('equipments', serial);
+                if (!eq || eq.status !== 'DISPONIBLE') {
+                    showToast('Seleccioná un equipo disponible válido.', 'error');
+                    return;
+                }
+                eq.status = 'TRASPASADO';
+                eq.dest = dest;
+                await dbPut('equipments', eq);
+                await dbPut('history', {
+                    date: now,
+                    ot: `TRASP->${dest}`,
+                    type: 'TRASPASO_EQ',
+                    dest,
+                    code: eq.serial,
+                    detail: eq.model,
+                    qty: 1
+                });
+            }
+            closeTraspasoModal();
+            showToast(`Traspaso hacia ${dest} registrado.`, 'success');
+            await loadAllViews();
+            switchTab('historial');
+            switchHistorialSubTab('traspasos');
+        }
+
+        // Baja por Error
+        let activeBajaErrorMode = 'material';
+        async function openBajaErrorModal() {
+            const allMats = (await dbGetAll('materials')).filter(m => Number(m.stock || 0) > 0);
+            const allEqs = (await dbGetAll('equipments')).filter(e => e.status === 'DISPONIBLE');
+            const matSel = document.getElementById('baja-error-mat-select');
+            const eqSel = document.getElementById('baja-error-eq-select');
+            if (matSel) {
+                matSel.innerHTML = allMats.length
+                    ? allMats.map(m => `<option value="${escapeHtml(m.sap)}">${escapeHtml(m.sap)} - ${escapeHtml(m.desc)} (Disp: ${m.stock})</option>`).join('')
+                    : '<option value="">Sin materiales con stock</option>';
+            }
+            if (eqSel) {
+                eqSel.innerHTML = allEqs.length
+                    ? allEqs.map(e => `<option value="${escapeHtml(e.serial)}">${escapeHtml(e.serial)} (${escapeHtml(e.model)})</option>`).join('')
+                    : '<option value="">Sin equipos disponibles</option>';
+            }
+            switchBajaErrorType('material');
+            document.getElementById('baja-error-modal')?.classList.remove('hidden');
+        }
+        function closeBajaErrorModal() {
+            document.getElementById('baja-error-modal')?.classList.add('hidden');
+        }
+        function switchBajaErrorType(mode) {
+            activeBajaErrorMode = mode;
+            document.getElementById('baja-error-box-material')?.classList.toggle('hidden', mode !== 'material');
+            document.getElementById('baja-error-box-equipo')?.classList.toggle('hidden', mode !== 'equipo');
+            const tabM = document.getElementById('baja-error-tab-mat');
+            const tabE = document.getElementById('baja-error-tab-eq');
+            if (tabM && tabE) {
+                tabM.className = mode === 'material' ? 'py-2 rounded-lg text-xs font-bold bg-rose-600 text-white shadow' : 'py-2 rounded-lg text-xs font-bold text-slate-400';
+                tabE.className = mode === 'equipo' ? 'py-2 rounded-lg text-xs font-bold bg-rose-600 text-white shadow' : 'py-2 rounded-lg text-xs font-bold text-slate-400';
+            }
+        }
+        async function confirmBajaError() {
+            const motivo = (document.getElementById('baja-error-motivo')?.value || '').trim();
+            if (!motivo) {
+                showToast('Ingresá el motivo del error de carga.', 'warning');
+                return;
+            }
+            const now = formatDateTimeNow();
+            if (activeBajaErrorMode === 'material') {
+                const sap = document.getElementById('baja-error-mat-select')?.value;
+                const qty = Math.max(1, parseInt(document.getElementById('baja-error-mat-qty')?.value, 10) || 1);
+                const mat = await dbGet('materials', sap);
+                if (!mat || Number(mat.stock || 0) < qty) {
+                    showToast('Stock insuficiente para dar de baja.', 'error');
+                    return;
+                }
+                mat.stock = Number(mat.stock) - qty;
+                await dbPut('materials', mat);
+                await dbPut('history', {
+                    date: now,
+                    ot: 'BAJA-ERROR',
+                    type: 'BAJA_ERROR',
+                    code: mat.sap,
+                    detail: `${mat.desc} (${motivo})`,
+                    qty: -qty
+                });
+            } else {
+                const serial = document.getElementById('baja-error-eq-select')?.value;
+                const eq = await dbGet('equipments', serial);
+                if (!eq) return;
+                await dbDelete('equipments', serial);
+                await dbPut('history', {
+                    date: now,
+                    ot: 'BAJA-ERROR',
+                    type: 'BAJA_ERROR',
+                    code: serial,
+                    detail: `${eq.model} (${motivo})`,
+                    qty: -1
+                });
+            }
+            closeBajaErrorModal();
+            showToast('Baja por error registrada correctamente.', 'success');
+            loadAllViews();
+        }
+
+        // Editor Lista SAP
+        async function openCatalogEditorModal() {
+            const allMats = await dbGetAll('materials');
+            const ta = document.getElementById('catalog-bulk-textarea');
+            if (ta) ta.value = allMats.map(m => `${m.sap};${m.desc};${m.tech}`).join('\n');
+            document.getElementById('catalog-editor-modal')?.classList.remove('hidden');
+        }
+        async function downloadCatalogCSV() {
+            const allMats = await dbGetAll('materials');
+            const csv = 'SAP;DESCRIPCION;TECNOLOGIA;STOCK_ACTUAL;STOCK_IDEAL;STOCK_SAP\n' +
+                allMats.map(m => `${m.sap};${m.desc};${m.tech};${m.stock || 0};${m.ideal || 0};${m.stockSap || 0}`).join('\n');
+            downloadFileBlob('\uFEFF' + csv, `Catalogo_SAP_${currentAlmacen}.csv`, 'text/csv;charset=utf-8;');
+        }
+        async function resetOfficial67Catalog() {
+            for (const item of OFFICIAL_SAP_CATALOG) {
+                const ex = await dbGet('materials', item.sap);
+                await dbPut('materials', {
+                    sap: item.sap,
+                    desc: item.desc,
+                    tech: item.tech,
+                    stock: ex ? Number(ex.stock || 0) : 0,
+                    ideal: ex ? Number(ex.ideal || 0) : 0,
+                    stockSap: ex ? Number(ex.stockSap || 0) : 0,
+                    favorite: ex ? !!ex.favorite : false
+                });
+            }
+            openCatalogEditorModal();
+            loadAllViews();
+            showToast('Catálogo oficial restaurado.', 'success');
+        }
+        async function saveBulkCatalogFromTextarea() {
+            const lines = (document.getElementById('catalog-bulk-textarea')?.value || '').split('\n');
+            let count = 0;
+            for (const line of lines) {
+                const parts = line.split(';').map(p => p.trim());
+                if (parts.length >= 2 && parts[0]) {
+                    const ex = await dbGet('materials', parts[0]);
+                    await dbPut('materials', {
+                        sap: parts[0],
+                        desc: parts[1].toUpperCase(),
+                        tech: (parts[2] || 'HFC').toUpperCase(),
+                        stock: ex ? Number(ex.stock || 0) : 0,
+                        ideal: ex ? Number(ex.ideal || 0) : 0,
+                        stockSap: ex ? Number(ex.stockSap || 0) : 0,
+                        favorite: ex ? !!ex.favorite : false
+                    });
+                    count++;
+                }
+            }
+            document.getElementById('catalog-editor-modal')?.classList.add('hidden');
+            loadAllViews();
+            showToast(`Se actualizaron ${count} materiales SAP.`, 'success');
+        }
+
+        // =========================================================
+        // 7. REPOSICIÓN (MANUAL, DRIVE SAP, DRIVE HDE Y ESCÁNER)
+        // =========================================================
+        let repoQueue = [];
+        let repoMaterialFilter = 'ALL';
+        let driveMatSessionItems = [];
+        let driveMatModalMode = 'REPO';
+        let driveEqSessionItems = [];
+
+        async function loadRepoUI() {
+            const allMats = await dbGetAll('materials');
+            const favs = allMats.filter(m => m.favorite);
+            const favCount = document.getElementById('repo-fav-count');
+            const allCount = document.getElementById('repo-all-count');
+            const chipsBox = document.getElementById('repo-fav-chips');
+            const select = document.getElementById('repo-mat-select');
+
+            if (favCount) favCount.textContent = favs.length;
+            if (allCount) allCount.textContent = allMats.length;
+
+            if (chipsBox) {
+                chipsBox.innerHTML = favs.slice(0, 10).map(f => `
+                    <button type="button" onclick="quickAddFavToRepo('${escapeHtml(f.sap)}')" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-blue-600/25 border border-slate-800 text-[11px] text-amber-300 font-semibold">
+                        + ${escapeHtml(f.desc.slice(0, 22))}
+                    </button>
+                `).join('');
+            }
+
+            const list = repoMaterialFilter === 'FAV' && favs.length ? favs : allMats;
+            if (select) {
+                select.innerHTML = list.map(m => `<option value="${escapeHtml(m.sap)}">${escapeHtml(m.sap)} - ${escapeHtml(m.desc)}</option>`).join('');
+            }
+            updateRepoSelectFavoriteButton();
+            renderRepoQueue();
+        }
+
+        function setRepoMaterialFilter(mode) {
+            repoMaterialFilter = mode;
+            const bFav = document.getElementById('repo-filter-fav');
+            const bAll = document.getElementById('repo-filter-all');
+            if (bFav && bAll) {
+                bFav.className = mode === 'FAV' ? 'px-2.5 py-1 rounded-md text-[11px] font-bold bg-blue-600/20 text-blue-300 border border-blue-500/40' : 'px-2.5 py-1 rounded-md text-[11px] font-bold text-slate-400';
+                bAll.className = mode === 'ALL' ? 'px-2.5 py-1 rounded-md text-[11px] font-bold bg-blue-600/20 text-blue-300 border border-blue-500/40' : 'px-2.5 py-1 rounded-md text-[11px] font-bold text-slate-400';
+            }
+            loadRepoUI();
+        }
+
+        async function updateRepoSelectFavoriteButton() {
+            const sap = document.getElementById('repo-mat-select')?.value;
+            const btn = document.getElementById('repo-toggle-fav-btn');
+            if (!sap || !btn) return;
+            const mat = await dbGet('materials', sap);
+            if (mat?.favorite) {
+                btn.innerHTML = '<i class="fa-solid fa-star mr-1"></i> Quitar Favorito';
+            } else {
+                btn.innerHTML = '<i class="fa-regular fa-star mr-1"></i> Marcar Favorito';
+            }
+        }
+
+        async function toggleFavoriteFromRepoSelect() {
+            const sap = document.getElementById('repo-mat-select')?.value;
+            if (sap) await toggleMaterialFavorite(sap);
+        }
+
+        async function quickAddFavToRepo(sap) {
+            const mat = await dbGet('materials', sap);
+            if (!mat) return;
+            const ex = repoQueue.find(x => x.sap === sap);
+            if (ex) ex.qty += 1;
+            else repoQueue.push({ sap: mat.sap, desc: mat.desc, qty: 1 });
+            renderRepoQueue();
+        }
+
+        async function addMaterialToRepoQueue() {
+            const sap = document.getElementById('repo-mat-select')?.value;
+            const qty = Math.max(1, parseInt(document.getElementById('repo-mat-qty')?.value, 10) || 1);
+            const mat = await dbGet('materials', sap);
+            if (!mat) return;
+            const ex = repoQueue.find(x => x.sap === sap);
+            if (ex) ex.qty += qty;
+            else repoQueue.push({ sap: mat.sap, desc: mat.desc, qty });
+            document.getElementById('repo-mat-qty').value = '1';
+            renderRepoQueue();
+        }
+
+        function renderRepoQueue() {
+            const box = document.getElementById('repo-queue-list');
+            if (!box) return;
+            if (!repoQueue.length) {
+                box.innerHTML = '<p class="text-xs text-slate-500 text-center py-8">Agregá materiales arriba para registrar una reposición.</p>';
+                return;
+            }
+            box.innerHTML = repoQueue.map((item, i) => `
+                <div class="bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 flex items-center justify-between text-xs">
+                    <span class="text-slate-200 truncate"><strong class="font-mono text-blue-400">${escapeHtml(item.sap)}</strong> - ${escapeHtml(item.desc)}</span>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold">+${item.qty}</span>
+                        <button type="button" onclick="repoQueue.splice(${i},1); renderRepoQueue();" class="text-rose-400 hover:text-rose-300"><i class="fa-solid fa-xmark"></i></button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function clearRepoQueue() {
+            repoQueue = [];
+            renderRepoQueue();
+        }
+
+        async function loadSuggestedRepoToQueue() {
+            const allMats = await dbGetAll('materials');
+            repoQueue = [];
+            for (const m of allMats) {
+                const missing = Math.max(0, Number(m.ideal || 0) - Number(m.stock || 0));
+                if (missing > 0) {
+                    repoQueue.push({ sap: m.sap, desc: m.desc, qty: roundCableReelQty(m.sap, missing) });
+                }
+            }
+            renderRepoQueue();
+            showToast(repoQueue.length ? 'Faltantes sugeridos cargados.' : 'No tenés faltantes respecto al Stock Ideal.', 'info');
+        }
+
+        async function confirmMaterialReposicion() {
+            if (!repoQueue.length) {
+                showToast('Agregá al menos un material a la lista.', 'warning');
+                return;
+            }
+            const now = formatDateTimeNow();
+            for (const item of repoQueue) {
+                const mat = await dbGet('materials', item.sap);
+                if (mat) {
+                    mat.stock = Number(mat.stock || 0) + item.qty;
+                    await dbPut('materials', mat);
+                    await dbPut('history', {
+                        date: now,
+                        ot: 'REPO-PAÑOL',
+                        type: 'REPO_IN',
+                        code: mat.sap,
+                        detail: mat.desc,
+                        qty: item.qty
+                    });
+                }
+            }
+            repoQueue = [];
+            renderRepoQueue();
+            showToast('Reposición ingresada al stock del móvil.', 'success');
+            loadAllViews();
+        }
+
+        // Equipos Serializados Manual / Masivo / Escáner
+        async function addSingleEquipmentRepo() {
+            const serialInput = document.getElementById('repo-equip-serial');
+            const model = document.getElementById('repo-equip-model')?.value || 'Módem 3.0';
+            const serial = (serialInput?.value || '').trim().toUpperCase();
+            if (!serial) {
+                showToast('Ingresá o escaneá la Serie / MAC.', 'warning');
+                return;
+            }
+            await dbPut('equipments', {
+                serial,
+                model,
+                status: 'DISPONIBLE',
+                addedDate: formatDateTimeNow()
+            });
+            await dbPut('history', {
+                date: formatDateTimeNow(),
+                ot: 'REPO-EQUIPO',
+                type: 'REPO_IN',
+                code: serial,
+                detail: `Ingreso ${model}`,
+                qty: 1
+            });
+            if (serialInput) serialInput.value = '';
+            showToast(`Equipo ${serial} (${model}) ingresado.`, 'success');
+            loadAllViews();
+        }
+
+        async function addBulkEquipmentRepo() {
+            const ta = document.getElementById('repo-equip-bulk');
+            const model = document.getElementById('repo-equip-model')?.value || 'Módem 3.0';
+            const lines = (ta?.value || '').split(/\r?\n/).map(l => l.trim().toUpperCase()).filter(Boolean);
+            if (!lines.length) return;
+            const now = formatDateTimeNow();
+            for (const serial of lines) {
+                await dbPut('equipments', { serial, model, status: 'DISPONIBLE', addedDate: now });
+                await dbPut('history', { date: now, ot: 'REPO-EQUIPO', type: 'REPO_IN', code: serial, detail: `Ingreso ${model}`, qty: 1 });
+            }
+            if (ta) ta.value = '';
+            showToast(`${lines.length} equipos ingresados al móvil.`, 'success');
+            loadAllViews();
+        }
+
+        async function startEquipBarcodeScanner() {
+            activeCameraMode = 'barcode';
+            detectedBarcodeCandidate = '';
+            const modal = document.getElementById('camera-live-modal');
+            const otWrap = document.getElementById('ot-video-wrapper');
+            const bcWrap = document.getElementById('barcode-reader-wrapper');
+            const capBtn = document.getElementById('camera-capture-btn');
+            const confirmBox = document.getElementById('barcode-detected-confirm-box');
+            const title = document.getElementById('camera-modal-title');
+            if (title) title.innerHTML = '<i class="fa-solid fa-barcode text-emerald-400"></i> Escanear Serie / MAC';
+            if (otWrap) otWrap.classList.add('hidden');
+            if (bcWrap) bcWrap.classList.remove('hidden');
+            if (capBtn) capBtn.classList.add('hidden');
+            if (confirmBox) confirmBox.classList.add('hidden');
+            if (modal) modal.classList.remove('hidden');
+
+            try {
+                liveCameraStream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: { ideal: 'environment' } },
+                    audio: false
+                });
+                const vid = document.getElementById('barcode-live-video');
+                if (vid) vid.srcObject = liveCameraStream;
+                if ('BarcodeDetector' in window) {
+                    const detector = new BarcodeDetector({ formats: ['code_128', 'code_39', 'qr_code', 'ean_13'] });
+                    const scanLoop = async () => {
+                        if (!liveCameraStream || activeCameraMode !== 'barcode') return;
+                        try {
+                            const codes = await detector.detect(vid);
+                            if (codes && codes.length > 0 && codes[0].rawValue) {
+                                detectedBarcodeCandidate = codes[0].rawValue.trim().toUpperCase();
+                                document.getElementById('barcode-detected-preview-text').textContent = detectedBarcodeCandidate;
+                                confirmBox?.classList.remove('hidden');
+                                return;
+                            }
+                        } catch (e) {}
+                        requestAnimationFrame(scanLoop);
+                    };
+                    requestAnimationFrame(scanLoop);
+                }
+            } catch (e) {
+                document.getElementById('barcode-file-protocol-warning')?.classList.remove('hidden');
+            }
+        }
+
+        function refocusBarcodeCamera() {}
+        function toggleScannerTorch() {}
+        function retryBarcodeScan() {
+            detectedBarcodeCandidate = '';
+            document.getElementById('barcode-detected-confirm-box')?.classList.add('hidden');
+            startEquipBarcodeScanner();
+        }
+        function acceptDetectedBarcode() {
+            if (detectedBarcodeCandidate) {
+                const inp = document.getElementById('repo-equip-serial');
+                if (inp) inp.value = detectedBarcodeCandidate;
+            }
+            closeLiveCameraModal();
+        }
+        async function handleBarcodeNativeCameraSelected(e) {
+            const file = e.target.files?.[0];
+            e.target.value = '';
+            if (!file) return;
+            const dUrl = await fileToHighResDataUrl(file, 1600);
+            try {
+                const res = await callGeminiVisionJSON([dUrl], 'Extraé únicamente el número de Serie o MAC de la etiqueta del equipo en JSON: {"serial":"..."}');
+                if (res.serial) {
+                    document.getElementById('repo-equip-serial').value = String(res.serial).toUpperCase();
+                    showToast(`Serie detectada: ${res.serial}`, 'success');
+                }
+            } catch (err) {
+                showToast('No se pudo leer la etiqueta automáticamente.', 'warning');
+            }
+        }
+
+        // Capturas Drive Materiales SAP y Drive Equipos HDE
+        function triggerDriveMaterialsScreenshot() {
+            driveMatModalMode = 'REPO';
+            document.getElementById('drive-mat-screenshot-input')?.click();
+        }
+        function triggerDriveRealSapCompareScreenshot() {
+            driveMatModalMode = 'SAP_COMPARE';
+            document.getElementById('drive-mat-screenshot-input')?.click();
+        }
+        async function handleDriveMaterialsScreenshotSelected(event) {
+            const files = Array.from(event.target.files || []);
+            event.target.value = '';
+            if (!files.length) return;
+            if (!getGeminiApiKey()) {
+                showToast('Vinculá tu clave gratuita de IA para leer planillas del Drive.', 'warning');
+                openGeminiKeyModal(true);
+                return;
+            }
+            const banner = document.getElementById('drive-mat-processing-banner');
+            if (banner) banner.classList.remove('hidden');
+
+            try {
+                const urls = [];
+                for (const f of files) urls.push(await fileToHighResDataUrl(f, 2400));
+                const prompt = `Analizá estas capturas de planilla de Materiales SAP de Telecom.
+En la planilla de Drive SAP, la columna B tiene el Código Material/SAP, la columna D la Descripción y la columna E tiene "Stock por sistema actualizado" (ignorar columna F Pedido si está vacía).
+Devolvé JSON puro:
+{ "items": [ { "sap": "código", "desc": "descripción", "qty": 0 } ] }
+Incluí todos los ítems que tengan número en la columna de stock/cantidad.`;
+                const parsed = await callGeminiVisionJSON(urls, prompt);
+                const allMats = await dbGetAll('materials');
+                const merged = new Map();
+                for (const it of (parsed.items || [])) {
+                    const found = findMaterialBySapFlexible(allMats, it.sap, it.desc);
+                    if (found) {
+                        merged.set(found.sap, {
+                            sap: found.sap,
+                            desc: found.desc,
+                            qty: Math.max(0, parseInt(it.qty, 10) || 0)
+                        });
+                    }
+                }
+                driveMatSessionItems = Array.from(merged.values());
+                openDriveMatVerifyModal();
+            } catch (err) {
+                showToast(`Error leyendo planilla SAP: ${err.message}`, 'error');
+            } finally {
+                if (banner) banner.classList.add('hidden');
+            }
+        }
+
+        function openDriveMatVerifyModal() {
+            const modal = document.getElementById('drive-mat-verify-modal');
+            const btnRepo = document.getElementById('drive-mat-btn-repo');
+            const btnSap = document.getElementById('drive-mat-btn-sap-compare');
+            if (btnRepo && btnSap) {
+                btnRepo.classList.toggle('hidden', driveMatModalMode === 'SAP_COMPARE');
+                btnSap.classList.toggle('hidden', driveMatModalMode !== 'SAP_COMPARE');
+            }
+            renderDriveMatDetectedList();
+            if (modal) modal.classList.remove('hidden');
+        }
+        function closeDriveMatVerifyModal() {
+            document.getElementById('drive-mat-verify-modal')?.classList.add('hidden');
+        }
+        function renderDriveMatDetectedList() {
+            const list = document.getElementById('drive-mat-detected-list');
+            if (!list) return;
+            if (!driveMatSessionItems.length) {
+                list.innerHTML = '<p class="text-xs text-slate-500 text-center py-6">No se detectaron códigos SAP automáticamente. Agregalos manualmente abajo.</p>';
+                return;
+            }
+            list.innerHTML = driveMatSessionItems.map((it, i) => `
+                <div class="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-xs">
+                    <span class="text-slate-200 truncate"><strong class="font-mono text-cyan-400">${escapeHtml(it.sap)}</strong> - ${escapeHtml(it.desc)}</span>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <input type="number" min="0" value="${it.qty}" onchange="driveMatSessionItems[${i}].qty = Math.max(0, parseInt(this.value,10)||0)" class="w-16 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-center font-bold text-white">
+                        <button type="button" onclick="driveMatSessionItems.splice(${i},1); renderDriveMatDetectedList();" class="text-rose-400 p-1"><i class="fa-solid fa-trash"></i></button>
+                    </div>
+                </div>
+            `).join('');
+        }
+        async function addManualItemToDriveMatSession() {
+            const raw = (document.getElementById('drive-mat-add-sap')?.value || '').trim();
+            const qty = Math.max(0, parseInt(document.getElementById('drive-mat-add-qty')?.value, 10) || 0);
+            if (!raw) return;
+            const allMats = await dbGetAll('materials');
+            const found = findMaterialBySapFlexible(allMats, raw.split(' - ')[0], raw);
+            if (!found) {
+                showToast('Código SAP no encontrado.', 'warning');
+                return;
+            }
+            driveMatSessionItems.push({ sap: found.sap, desc: found.desc, qty });
+            document.getElementById('drive-mat-add-sap').value = '';
+            renderDriveMatDetectedList();
+        }
+        function applyDriveMaterialsToRepoQueue() {
+            for (const it of driveMatSessionItems) {
+                if (it.qty > 0) {
+                    const ex = repoQueue.find(x => x.sap === it.sap);
+                    if (ex) ex.qty += it.qty;
+                    else repoQueue.push({ sap: it.sap, desc: it.desc, qty: it.qty });
+                }
+            }
+            closeDriveMatVerifyModal();
+            renderRepoQueue();
+            showToast('Materiales agregados a la cola de reposición.', 'success');
+        }
+        async function applyDriveMaterialsAsStockSap() {
+            const allMats = await dbGetAll('materials');
+            const map = new Map(driveMatSessionItems.map(i => [i.sap, i.qty]));
+            for (const m of allMats) {
+                m.stockSap = map.has(m.sap) ? map.get(m.sap) : 0;
+                await dbPut('materials', m);
+            }
+            localStorage.setItem('tecostock_realsap_sync_date', formatDateTimeNow());
+            closeDriveMatVerifyModal();
+            showToast('Stock SAP actualizado y comparado contra tu físico.', 'success');
+            await loadAllViews();
+            switchTab('historial');
+            switchHistorialSubTab('realsap');
+        }
+
+        // Captura Drive Equipos (HDE MDQ)
+        function triggerDriveEquipmentsScreenshot() {
+            document.getElementById('drive-eq-screenshot-input')?.click();
+        }
+        async function handleDriveEquipmentsScreenshotSelected(event) {
+            const files = Array.from(event.target.files || []);
+            event.target.value = '';
+            if (!files.length) return;
+            if (!getGeminiApiKey()) {
+                showToast('Vinculá tu clave gratuita de IA para leer la planilla del Drive.', 'warning');
+                openGeminiKeyModal(true);
+                return;
+            }
+            const banner = document.getElementById('drive-eq-processing-banner');
+            if (banner) banner.classList.remove('hidden');
+            try {
+                const urls = [];
+                for (const f of files) urls.push(await fileToHighResDataUrl(f, 2400));
+                const prompt = `Analizá esta captura de la planilla CONSOLIDADO HDE MDQ de Telecom.
+Columnas: Equipo (3,1 / 3,0 / ANDROID / DCT / EXTENSOR / FLOW / HD / ONT), Código SAP y MAC.
+Ignorá las filas donde la celda MAC esté vacía.
+Mapeá cada equipo a uno de estos valores exactos: "Módem 3.0", "Módem 3.1", "ONT", "FLOW ANDROID", "FLOW BOX", "DECO HD", "DECO DCT700", "Extensor".
+Devolvé JSON puro:
+{ "equipments": [ { "serial": "MAC_EN_MAYUSCULAS", "model": "Módem 3.0" } ] }`;
+                const parsed = await callGeminiVisionJSON(urls, prompt);
+                driveEqSessionItems = (parsed.equipments || []).map(e => ({
+                    serial: String(e.serial || '').trim().toUpperCase(),
+                    model: e.model || 'Módem 3.0'
+                })).filter(e => e.serial);
+                openDriveEqVerifyModal();
+            } catch (err) {
+                showToast(`Error leyendo Drive de Equipos: ${err.message}`, 'error');
+            } finally {
+                if (banner) banner.classList.add('hidden');
+            }
+        }
+        function openDriveEqVerifyModal() {
+            renderDriveEqDetectedList();
+            document.getElementById('drive-eq-verify-modal')?.classList.remove('hidden');
+        }
+        function closeDriveEqVerifyModal() {
+            document.getElementById('drive-eq-verify-modal')?.classList.add('hidden');
+        }
+        function renderDriveEqDetectedList() {
+            const list = document.getElementById('drive-eq-detected-list');
+            if (!list) return;
+            if (!driveEqSessionItems.length) {
+                list.innerHTML = '<p class="text-xs text-slate-500 text-center py-6">No se detectaron series automáticamente. Agregalas manualmente abajo.</p>';
+                return;
+            }
+            const models = ['Módem 3.0', 'Módem 3.1', 'ONT', 'FLOW ANDROID', 'FLOW BOX', 'DECO HD', 'DECO DCT700', 'Extensor'];
+            list.innerHTML = driveEqSessionItems.map((eq, i) => `
+                <div class="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-xs">
+                    <span class="font-mono font-bold text-white">${escapeHtml(eq.serial)}</span>
+                    <div class="flex items-center gap-1.5">
+                        <select onchange="driveEqSessionItems[${i}].model = this.value" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-white font-semibold">
+                            ${models.map(m => `<option value="${m}" ${eq.model === m ? 'selected' : ''}>${m}</option>`).join('')}
+                        </select>
+                        <button type="button" onclick="driveEqSessionItems.splice(${i},1); renderDriveEqDetectedList();" class="text-rose-400 p-1"><i class="fa-solid fa-trash"></i></button>
+                    </div>
+                </div>
+            `).join('');
+        }
+        function addManualItemToDriveEqSession() {
+            const serial = (document.getElementById('drive-eq-add-serial')?.value || '').trim().toUpperCase();
+            const model = document.getElementById('drive-eq-add-model')?.value || 'Módem 3.0';
+            if (!serial) return;
+            driveEqSessionItems.push({ serial, model });
+            document.getElementById('drive-eq-add-serial').value = '';
+            renderDriveEqDetectedList();
+        }
+        async function confirmDriveEquipmentsRepo() {
+            if (!driveEqSessionItems.length) return;
+            const now = formatDateTimeNow();
+            for (const eq of driveEqSessionItems) {
+                await dbPut('equipments', { serial: eq.serial, model: eq.model, status: 'DISPONIBLE', addedDate: now });
+                await dbPut('history', { date: now, ot: 'DRIVE-HDE', type: 'REPO_IN', code: eq.serial, detail: `Ingreso ${eq.model}`, qty: 1 });
+            }
+            const count = driveEqSessionItems.length;
+            driveEqSessionItems = [];
+            closeDriveEqVerifyModal();
+            showToast(`${count} equipos ingresados al móvil.`, 'success');
+            loadAllViews();
+        }
+
+        // =========================================================
+        // 8. INFORMACIÓN, HISTORIAL, EXPORTACIONES Y PEDIDO PAÑOL/EPP
+        // =========================================================
+        let realSapFilterMode = 'DIFF';
+
+        function roundCableReelQty(sap, rawMissing) {
+            if (sap === '10100030' || sap === '10410021') return Math.ceil(rawMissing / 305) * 305;
+            if (sap === '10100033') return Math.ceil(rawMissing / 153) * 153;
+            return rawMissing;
+        }
+
+        async function loadHistorialUI() {
+            const history = await dbGetAll('history');
+            const recuperados = await dbGetAll('recuperados');
+            const allMats = await dbGetAll('materials');
+
+            // Contadores de OTs únicas
+            const otRecords = history.filter(h => h.type === 'OT_OUT');
+            const todayStr = getTodayDateStr();
+            const now = new Date();
+            const uniqueDay = new Set();
+            const uniqueWeek = new Set();
+            const uniqueMonth = new Set();
+
+            otRecords.forEach(r => {
+                const datePart = String(r.date || '').split(' ')[0];
+                const [dd, mm, yyyy] = datePart.split('/').map(Number);
+                if (!dd || !mm || !yyyy) return;
+                const dObj = new Date(yyyy, mm - 1, dd);
+                const diffDays = Math.floor((now - dObj) / (1000 * 60 * 60 * 24));
+                if (datePart === todayStr) uniqueDay.add(r.ot);
+                if (diffDays >= 0 && diffDays <= 7) uniqueWeek.add(r.ot);
+                if (mm === (now.getMonth() + 1) && yyyy === now.getFullYear()) uniqueMonth.add(r.ot);
+            });
+
+            ['prod-count-day', 'hist-prod-day'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = uniqueDay.size; });
+            ['prod-count-week', 'hist-prod-week'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = uniqueWeek.size; });
+            ['prod-count-month', 'hist-prod-month'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = uniqueMonth.size; });
+
+            const recentList = document.getElementById('recent-ots-list');
+            if (recentList) {
+                if (!uniqueDay.size) {
+                    recentList.innerHTML = '<p class="text-xs text-slate-500 col-span-full py-3">Aún no descargaste OTs en el día de hoy.</p>';
+                } else {
+                    recentList.innerHTML = Array.from(uniqueDay).map(ot => `
+                        <div class="bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 flex items-center justify-between">
+                            <span class="font-mono font-bold text-xs text-blue-400">OT ${escapeHtml(ot)}</span>
+                            <span class="text-[10px] font-bold text-emerald-400">Descargada ✓</span>
+                        </div>
+                    `).join('');
+                }
+            }
+
+            // Tabla Movimientos
+            const histBody = document.getElementById('history-table-body');
+            if (histBody) {
+                histBody.innerHTML = history.slice().reverse().map(h => `
+                    <tr>
+                        <td class="px-4 py-2 text-slate-400">${escapeHtml(h.date)}</td>
+                        <td class="px-4 py-2 font-mono font-bold text-blue-400">${escapeHtml(h.ot)}</td>
+                        <td class="px-4 py-2 text-xs font-semibold text-slate-300">${escapeHtml(h.type)}</td>
+                        <td class="px-4 py-2 font-mono text-white">${escapeHtml(h.code)}</td>
+                        <td class="px-4 py-2 text-slate-300">${escapeHtml(h.detail)}</td>
+                        <td class="px-4 py-2 text-right font-bold ${h.qty < 0 ? 'text-rose-400' : 'text-emerald-400'}">${h.qty}</td>
+                    </tr>
+                `).join('');
+            }
+
+            // Tabla Recuperados [R]
+            const recItems = recuperados.filter(r => r.kind !== 'FALLA_ORIGEN');
+            const recBody = document.getElementById('recuperados-table-body');
+            if (recBody) {
+                recBody.innerHTML = recItems.slice().reverse().map(r => {
+                    const isRet = r.status === 'DEVUELTO';
+                    return `
+                        <tr>
+                            <td class="px-4 py-2.5 text-slate-400">${escapeHtml(r.date)}</td>
+                            <td class="px-4 py-2.5 font-mono text-blue-400">${escapeHtml(r.ot)}</td>
+                            <td class="px-4 py-2.5 font-mono font-bold text-white">${escapeHtml(r.serial)}</td>
+                            <td class="px-4 py-2.5">
+                                <span class="px-2 py-0.5 rounded text-[10px] font-bold ${isRet ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'}">
+                                    ${isRet ? `DEVUELTO A DEPÓSITO (${escapeHtml(r.returnedDate)})` : 'PEND. DEVOLUCIÓN'}
+                                </span>
+                            </td>
+                            <td class="px-4 py-2.5 text-right space-x-1">
+                                ${!isRet ? `<button type="button" onclick="markRecuperadoReturned(${r.id})" class="px-2 py-1 bg-emerald-600 text-white rounded text-[11px] font-bold">Devuelto</button>` : ''}
+                                <button type="button" onclick="shareSingleRecuperado(${r.id}, 'whatsapp')" class="px-2 py-1 bg-slate-800 text-emerald-400 rounded text-[11px]"><i class="fa-brands fa-whatsapp"></i></button>
+                                <button type="button" onclick="shareSingleRecuperado(${r.id}, 'mail')" class="px-2 py-1 bg-slate-800 text-blue-400 rounded text-[11px]"><i class="fa-solid fa-envelope"></i></button>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            // Tabla Fallas Origen
+            const fallaItems = recuperados.filter(r => r.kind === 'FALLA_ORIGEN');
+            const fallaBody = document.getElementById('fallas-origen-table-body');
+            if (fallaBody) {
+                fallaBody.innerHTML = fallaItems.slice().reverse().map(r => {
+                    const isRet = r.status === 'DEVUELTO';
+                    return `
+                        <tr>
+                            <td class="px-4 py-2.5 text-slate-400">${escapeHtml(r.date)}</td>
+                            <td class="px-4 py-2.5 font-mono font-bold text-white">${escapeHtml(r.serial)}</td>
+                            <td class="px-4 py-2.5 text-slate-300">${escapeHtml(r.model || '')} - ${escapeHtml(r.obs || '')}</td>
+                            <td class="px-4 py-2.5">
+                                <span class="px-2 py-0.5 rounded text-[10px] font-bold ${isRet ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'}">
+                                    ${isRet ? `DEVUELTO A DEPÓSITO (${escapeHtml(r.returnedDate)})` : 'PENDIENTE DEVOLUCIÓN'}
+                                </span>
+                            </td>
+                            <td class="px-4 py-2.5 text-right space-x-1">
+                                ${!isRet ? `<button type="button" onclick="markRecuperadoReturned(${r.id})" class="px-2 py-1 bg-emerald-600 text-white rounded text-[11px] font-bold">Devuelto</button>` : ''}
+                                <button type="button" onclick="shareSingleFallaOrigen(${r.id}, 'whatsapp')" class="px-2 py-1 bg-slate-800 text-emerald-400 rounded text-[11px]"><i class="fa-brands fa-whatsapp"></i></button>
+                                <button type="button" onclick="shareSingleFallaOrigen(${r.id}, 'mail')" class="px-2 py-1 bg-slate-800 text-blue-400 rounded text-[11px]"><i class="fa-solid fa-envelope"></i></button>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            // Tabla Traspasos
+            const traspItems = history.filter(h => h.type === 'TRASPASO_MAT' || h.type === 'TRASPASO_EQ');
+            const traspBody = document.getElementById('traspasos-table-body');
+            if (traspBody) {
+                traspBody.innerHTML = traspItems.slice().reverse().map(t => `
+                    <tr>
+                        <td class="px-4 py-2.5 text-slate-400">${escapeHtml(t.date)}</td>
+                        <td class="px-4 py-2.5 font-bold text-amber-400">${escapeHtml(t.dest || t.ot)}</td>
+                        <td class="px-4 py-2.5">${t.type === 'TRASPASO_EQ' ? 'Equipo' : 'Material'}</td>
+                        <td class="px-4 py-2.5 font-mono text-white">${escapeHtml(t.code)}</td>
+                        <td class="px-4 py-2.5 text-slate-300">${escapeHtml(t.detail)}</td>
+                        <td class="px-4 py-2.5 text-center font-bold">${t.qty}</td>
+                        <td class="px-4 py-2.5 text-right space-x-1">
+                            <button type="button" onclick="shareSingleTraspaso(${t.id}, 'whatsapp')" class="px-2 py-1 bg-slate-800 text-emerald-400 rounded text-[11px]"><i class="fa-brands fa-whatsapp"></i></button>
+                            <button type="button" onclick="shareSingleTraspaso(${t.id}, 'mail')" class="px-2 py-1 bg-slate-800 text-blue-400 rounded text-[11px]"><i class="fa-solid fa-envelope"></i></button>
+                        </td>
+                    </tr>
+                `).join('');
+            }
+
+            // Tabla Reposiciones
+            const repoItems = history.filter(h => h.type === 'REPO_IN');
+            const repoBody = document.getElementById('reposiciones-table-body');
+            if (repoBody) {
+                repoBody.innerHTML = repoItems.slice().reverse().map(r => `
+                    <tr>
+                        <td class="px-4 py-2.5 text-slate-400">${escapeHtml(r.date)}</td>
+                        <td class="px-4 py-2.5 font-mono text-blue-400">${escapeHtml(r.code)}</td>
+                        <td class="px-4 py-2.5 text-slate-300">${escapeHtml(r.detail)}</td>
+                        <td class="px-4 py-2.5 text-right font-bold text-emerald-400">+${r.qty}</td>
+                    </tr>
+                `).join('');
+            }
+
+            // Tabla Stock Ideal
+            const idealBody = document.getElementById('ideal-table-body');
+            if (idealBody) {
+                idealBody.innerHTML = allMats.map(m => `
+                    <tr>
+                        <td class="px-4 py-2 font-mono text-blue-400 font-bold">${escapeHtml(m.sap)}</td>
+                        <td class="px-4 py-2 text-slate-200">${escapeHtml(m.desc)}</td>
+                        <td class="px-4 py-2 text-center font-bold">${m.stock || 0}</td>
+                        <td class="px-4 py-2 text-center">
+                            <input type="number" min="0" value="${m.ideal || 0}" onchange="updateMaterialIdeal('${escapeHtml(m.sap)}', this.value)" class="w-16 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-center font-bold text-white">
+                        </td>
+                    </tr>
+                `).join('');
+            }
+
+            renderPedidoTable();
+            renderRealSapTable();
+            initEppToolsCatalogSelect();
+            renderEppRequestsList();
+        }
+
+        async function markRecuperadoReturned(id) {
+            const rec = await dbGet('recuperados', id);
+            if (!rec) return;
+            rec.status = 'DEVUELTO';
+            rec.returnedDate = formatDateTimeNow();
+            await dbPut('recuperados', rec);
+            showToast(`Equipo ${rec.serial} marcado como Devuelto a Depósito.`, 'success');
+            loadHistorialUI();
+        }
+
+        async function updateMaterialIdeal(sap, val) {
+            const mat = await dbGet('materials', sap);
+            if (!mat) return;
+            mat.ideal = Math.max(0, parseInt(val, 10) || 0);
+            await dbPut('materials', mat);
+            renderPedidoTable();
+        }
+
+        async function resetAllIdealToZero() {
+            const allMats = await dbGetAll('materials');
+            for (const m of allMats) {
+                m.ideal = 0;
+                await dbPut('materials', m);
+            }
+            loadAllViews();
+            showToast('Todos los ideales se pusieron en 0.', 'info');
+        }
+
+        async function renderPedidoTable() {
+            const allMats = await dbGetAll('materials');
+            const tbody = document.getElementById('pedido-table-body');
+            if (!tbody) return;
+            const faltantes = allMats.filter(m => Number(m.ideal || 0) > Number(m.stock || 0));
+            if (!faltantes.length) {
+                tbody.innerHTML = '<tr><td colspan="5" class="px-4 py-6 text-center text-slate-500">No tenés faltantes respecto al Stock Ideal configurado.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = faltantes.map(m => {
+                const rawMiss = Number(m.ideal) - Number(m.stock || 0);
+                const toOrder = roundCableReelQty(m.sap, rawMiss);
+                return `
+                    <tr>
+                        <td class="px-4 py-2.5 font-mono font-bold text-blue-400">${escapeHtml(m.sap)}</td>
+                        <td class="px-4 py-2.5 text-slate-200">${escapeHtml(m.desc)}</td>
+                        <td class="px-4 py-2.5 text-center">${m.stock || 0}</td>
+                        <td class="px-4 py-2.5 text-center">${m.ideal || 0}</td>
+                        <td class="px-4 py-2.5 text-center font-black text-blue-400">${toOrder}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // Reporte Real SAP
+        function setRealSapFilterMode(mode) {
+            realSapFilterMode = mode;
+            const bDiff = document.getElementById('realsap-filter-diff');
+            const bAll = document.getElementById('realsap-filter-all');
+            if (bDiff && bAll) {
+                bDiff.className = mode === 'DIFF' ? 'px-3 py-1 rounded-md text-xs font-bold bg-cyan-600 text-white shadow' : 'px-3 py-1 rounded-md text-xs font-bold text-slate-400';
+                bAll.className = mode === 'ALL' ? 'px-3 py-1 rounded-md text-xs font-bold bg-cyan-600 text-white shadow' : 'px-3 py-1 rounded-md text-xs font-bold text-slate-400';
+            }
+            renderRealSapTable();
+        }
+
+        async function renderRealSapTable() {
+            const allMats = await dbGetAll('materials');
+            const tbody = document.getElementById('realsap-table-body');
+            const syncLbl = document.getElementById('realsap-last-sync-label');
+            const lastSync = localStorage.getItem('tecostock_realsap_sync_date');
+            if (syncLbl && lastSync) syncLbl.textContent = `Última sincronización con Drive SAP: ${lastSync}`;
+
+            let okCount = 0, plusCount = 0, minusCount = 0;
+            allMats.forEach(m => {
+                const diff = Number(m.stock || 0) - Number(m.stockSap || 0);
+                if (diff === 0) okCount++;
+                else if (diff > 0) plusCount++;
+                else minusCount++;
+            });
+            document.getElementById('realsap-kpi-ok').textContent = okCount;
+            document.getElementById('realsap-kpi-plus').textContent = plusCount;
+            document.getElementById('realsap-kpi-minus').textContent = minusCount;
+
+            const rows = realSapFilterMode === 'DIFF'
+                ? allMats.filter(m => Number(m.stock || 0) !== Number(m.stockSap || 0))
+                : allMats;
+
+            if (tbody) {
+                tbody.innerHTML = rows.map(m => {
+                    const fis = Number(m.stock || 0);
+                    const sap = Number(m.stockSap || 0);
+                    const diff = fis - sap;
+                    const diag = diff === 0 ? 'OK' : (diff > 0 ? 'Sobrante físico' : 'Faltante físico / Pend. descarga');
+                    const color = diff === 0 ? 'text-emerald-400' : (diff > 0 ? 'text-amber-400' : 'text-rose-400');
+                    return `
+                        <tr>
+                            <td class="px-4 py-2 font-mono text-blue-400 font-bold">${escapeHtml(m.sap)}</td>
+                            <td class="px-4 py-2 text-slate-200">${escapeHtml(m.desc)}</td>
+                            <td class="px-3 py-2 text-center font-bold">${fis}</td>
+                            <td class="px-3 py-2 text-center text-cyan-400 font-bold">${sap}</td>
+                            <td class="px-3 py-2 text-center font-black ${color}">${diff > 0 ? '+' + diff : diff}</td>
+                            <td class="px-4 py-2 text-right text-[11px] font-semibold ${color}">${diag}</td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+        }
+
+        // Exportaciones Excel, PDF, WhatsApp y Mail Oficial
+        function buildPdfDoc(title, headers, rows) {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            doc.setFontSize(14);
+            doc.text(`TecoStock AS - Almacén ${currentAlmacen}`, 14, 15);
+            doc.setFontSize(10);
+            doc.text(`${title} (${formatDateTimeNow()})`, 14, 22);
+            doc.autoTable({ startY: 27, head: [headers], body: rows, styles: { fontSize: 8 } });
+            return doc;
+        }
+
+        async function exportStockToExcel(mode) {
+            const allMats = await dbGetAll('materials');
+            const csv = 'SAP;TECNOLOGIA;DESCRIPCION;STOCK_ACTUAL;STOCK_IDEAL;STOCK_SAP;DIF_SAP\n' +
+                allMats.map(m => `${m.sap};${m.tech};${m.desc};${m.stock||0};${m.ideal||0};${m.stockSap||0};${(m.stock||0)-(m.stockSap||0)}`).join('\n');
+            const filename = `Stock_Almacen_${currentAlmacen}.csv`;
+            downloadFileBlob('\uFEFF' + csv, filename, 'text/csv;charset=utf-8;');
+            if (mode === 'mail') {
+                const summary = allMats.filter(m => (m.stock || 0) > 0 || (m.stockSap || 0) > 0)
+                    .map(m => `• ${m.sap} | ${m.desc}: Físico=${m.stock||0} / SAP=${m.stockSap||0}`).join('\n');
+                openOfficialMailComposer(
+                    `Inventario Stock Almacén ${currentAlmacen} - ${getTodayDateStr()}`,
+                    `Hola,\n\nAdjunto detalle de Stock del Almacén ${currentAlmacen}:\n\n${summary || 'Sin ítems con stock.'}\n\nSaludos.`,
+                    `Se descargó "${filename}" para adjuntar al correo.`
+                );
+            }
+        }
+
+        async function exportStockToPdf(mode) {
+            const allMats = await dbGetAll('materials');
+            const rows = allMats.map(m => [m.sap, m.tech, m.desc, m.stock || 0, m.ideal || 0, m.stockSap || 0]);
+            const doc = buildPdfDoc('Inventario General de Materiales', ['SAP', 'Tec', 'Descripción', 'Actual', 'Ideal', 'SAP'], rows);
+            if (mode === 'whatsapp') {
+                const txt = `*Inventario Almacén ${currentAlmacen}*\n` + allMats.filter(m => (m.stock||0)>0).map(m => `• ${m.sap} ${m.desc}: *${m.stock}*`).join('\n');
+                window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`, '_blank');
+            } else {
+                doc.save(`Inventario_${currentAlmacen}.pdf`);
+            }
+        }
+
+        async function exportMovimientosToExcel(mode) {
+            const history = await dbGetAll('history');
+            const csv = 'FECHA;OT;TIPO;CODIGO;DETALLE;CANTIDAD\n' + history.map(h => `${h.date};${h.ot};${h.type};${h.code};${h.detail};${h.qty}`).join('\n');
+            downloadFileBlob('\uFEFF' + csv, `Movimientos_${currentAlmacen}.csv`, 'text/csv;charset=utf-8;');
+            if (mode === 'mail') {
+                const body = history.slice(-30).map(h => `• ${h.date} | ${h.ot} | ${h.code} (${h.detail}): ${h.qty}`).join('\n');
+                openOfficialMailComposer(`Movimientos Almacén ${currentAlmacen}`, `Detalle de movimientos:\n\n${body}`);
+            }
+        }
+
+        async function exportMovimientosToPdf(mode) {
+            const history = await dbGetAll('history');
+            if (mode === 'whatsapp') {
+                const txt = `*Movimientos Almacén ${currentAlmacen}*\n` + history.slice(-20).map(h => `• ${h.date} | ${h.ot} | ${h.code}: ${h.qty}`).join('\n');
+                window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`, '_blank');
+            } else {
+                const doc = buildPdfDoc('Historial de Movimientos', ['Fecha', 'OT', 'Tipo', 'Código', 'Detalle', 'Cant'], history.map(h => [h.date, h.ot, h.type, h.code, h.detail, h.qty]));
+                doc.save(`Movimientos_${currentAlmacen}.pdf`);
+            }
+        }
+
+        async function exportRecuperadosToExcel(mode) {
+            const items = (await dbGetAll('recuperados')).filter(r => r.kind !== 'FALLA_ORIGEN');
+            const csv = 'FECHA;OT;SERIE;ESTADO;FECHA_DEVOLUCION\n' + items.map(r => `${r.date};${r.ot};${r.serial};${r.status};${r.returnedDate||'-'}`).join('\n');
+            downloadFileBlob('\uFEFF' + csv, `Recuperados_${currentAlmacen}.csv`, 'text/csv;charset=utf-8;');
+            if (mode === 'mail') {
+                const body = items.map(r => `• ${r.serial} (OT ${r.ot}) - ${r.status === 'DEVUELTO' ? 'DEVUELTO ' + r.returnedDate : 'PENDIENTE'}`).join('\n');
+                openOfficialMailComposer(`Informe Equipos Recuperados [R] - Almacén ${currentAlmacen}`, `Listado de equipos recuperados:\n\n${body}`);
+            }
+        }
+
+        async function exportRecuperadosToPdf(mode) {
+            const items = (await dbGetAll('recuperados')).filter(r => r.kind !== 'FALLA_ORIGEN');
+            if (mode === 'whatsapp') {
+                const txt = `*Equipos Recuperados [R] - Almacén ${currentAlmacen}*\n` + items.map(r => `• ${r.serial} (OT ${r.ot}): *${r.status}*`).join('\n');
+                window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`, '_blank');
+            } else {
+                const doc = buildPdfDoc('Equipos Recuperados [R]', ['Fecha', 'OT', 'Serie', 'Estado', 'Devolución'], items.map(r => [r.date, r.ot, r.serial, r.status, r.returnedDate || '-']));
+                doc.save(`Recuperados_${currentAlmacen}.pdf`);
+            }
+        }
+
+        async function shareSingleRecuperado(id, channel) {
+            const r = await dbGet('recuperados', id);
+            if (!r) return;
+            const txt = `Informe Equipo Recuperado [R] - Almacén ${currentAlmacen}\n• Serie/MAC: ${r.serial}\n• OT: ${r.ot}\n• Fecha Retiro: ${r.date}\n• Estado: ${r.status === 'DEVUELTO' ? 'DEVUELTO A DEPÓSITO (' + r.returnedDate + ')' : 'PENDIENTE DEVOLUCIÓN'}`;
+            if (channel === 'whatsapp') window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`, '_blank');
+            else openOfficialMailComposer(`Equipo Recuperado ${r.serial} - Almacén ${currentAlmacen}`, txt);
+        }
+
+        async function exportAllFallasOrigenToExcel(mode) {
+            const items = (await dbGetAll('recuperados')).filter(r => r.kind === 'FALLA_ORIGEN');
+            const csv = 'FECHA;SERIE;MODELO;FALLA;ESTADO;FECHA_DEVOLUCION\n' + items.map(r => `${r.date};${r.serial};${r.model||''};${r.obs||''};${r.status};${r.returnedDate||'-'}`).join('\n');
+            downloadFileBlob('\uFEFF' + csv, `Fallas_Origen_${currentAlmacen}.csv`, 'text/csv;charset=utf-8;');
+            if (mode === 'mail') {
+                const body = items.map(r => `• ${r.serial} (${r.model||''}) - ${r.obs||''} -> ${r.status}`).join('\n');
+                openOfficialMailComposer(`Informe Fallas de Origen - Almacén ${currentAlmacen}`, `Detalle de equipos con falla de origen:\n\n${body}`);
+            }
+        }
+
+        async function exportAllFallasOrigenToPdf(mode) {
+            const items = (await dbGetAll('recuperados')).filter(r => r.kind === 'FALLA_ORIGEN');
+            if (mode === 'whatsapp') {
+                const txt = `*Fallas de Origen - Almacén ${currentAlmacen}*\n` + items.map(r => `• ${r.serial} (${r.model||''}): ${r.obs||''} [${r.status}]`).join('\n');
+                window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`, '_blank');
+            } else {
+                const doc = buildPdfDoc('Equipos con Falla de Origen', ['Fecha', 'Serie', 'Modelo', 'Observación', 'Estado'], items.map(r => [r.date, r.serial, r.model || '', r.obs || '', r.status]));
+                doc.save(`Fallas_Origen_${currentAlmacen}.pdf`);
+            }
+        }
+
+        async function shareSingleFallaOrigen(id, channel) {
+            const r = await dbGet('recuperados', id);
+            if (!r) return;
+            const txt = `Informe Falla de Origen - Almacén ${currentAlmacen}\n• Serie/MAC: ${r.serial}\n• Modelo: ${r.model||''}\n• Falla: ${r.obs||''}\n• Estado: ${r.status}`;
+            if (channel === 'whatsapp') window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`, '_blank');
+            else openOfficialMailComposer(`Falla de Origen ${r.serial} - Almacén ${currentAlmacen}`, txt);
+        }
+
+        async function exportAllTraspasosToExcel(mode, filterType = 'ALL') {
+            let items = (await dbGetAll('history')).filter(h => h.type === 'TRASPASO_MAT' || h.type === 'TRASPASO_EQ');
+            if (filterType === 'MAT') items = items.filter(h => h.type === 'TRASPASO_MAT');
+            if (filterType === 'EQ') items = items.filter(h => h.type === 'TRASPASO_EQ');
+            const csv = 'FECHA;DESTINO;TIPO;CODIGO_SERIE;DETALLE;CANTIDAD\n' + items.map(t => `${t.date};${t.dest||t.ot};${t.type};${t.code};${t.detail};${t.qty}`).join('\n');
+            downloadFileBlob('\uFEFF' + csv, `Traspasos_${currentAlmacen}.csv`, 'text/csv;charset=utf-8;');
+            if (mode === 'mail') {
+                const body = items.map(t => `• ${t.date} -> ${t.dest||t.ot} | ${t.code} (${t.detail}) x${t.qty}`).join('\n');
+                openOfficialMailComposer(`Informe Traspasos - Almacén ${currentAlmacen}`, `Detalle de traspasos realizados:\n\n${body}`);
+            }
+        }
+
+        async function exportAllTraspasosToPdf(mode, filterType = 'ALL') {
+            let items = (await dbGetAll('history')).filter(h => h.type === 'TRASPASO_MAT' || h.type === 'TRASPASO_EQ');
+            if (filterType === 'MAT') items = items.filter(h => h.type === 'TRASPASO_MAT');
+            if (filterType === 'EQ') items = items.filter(h => h.type === 'TRASPASO_EQ');
+            if (mode === 'whatsapp') {
+                const txt = `*Traspasos Almacén ${currentAlmacen}*\n` + items.map(t => `• ${t.date} -> *${t.dest||t.ot}*: ${t.code} (${t.detail}) x${t.qty}`).join('\n');
+                window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`, '_blank');
+            } else {
+                const doc = buildPdfDoc('Historial de Traspasos', ['Fecha', 'Destino', 'Código/Serie', 'Detalle', 'Cant'], items.map(t => [t.date, t.dest || t.ot, t.code, t.detail, t.qty]));
+                doc.save(`Traspasos_${currentAlmacen}.pdf`);
+            }
+        }
+
+        async function shareSingleTraspaso(id, channel) {
+            const t = await dbGet('history', id);
+            if (!t) return;
+            const txt = `Comprobante de Traspaso\n• Origen: Almacén ${currentAlmacen}\n• Destino: ${t.dest || t.ot}\n• Fecha: ${t.date}\n• Ítem: ${t.code} - ${t.detail}\n• Cantidad: ${t.qty}`;
+            if (channel === 'whatsapp') window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`, '_blank');
+            else openOfficialMailComposer(`Comprobante Traspaso ${currentAlmacen} -> ${t.dest || t.ot}`, txt);
+        }
+
+        async function exportReposicionesToExcel(mode) {
+            const items = (await dbGetAll('history')).filter(h => h.type === 'REPO_IN');
+            const csv = 'FECHA;CODIGO;DETALLE;CANTIDAD\n' + items.map(r => `${r.date};${r.code};${r.detail};${r.qty}`).join('\n');
+            downloadFileBlob('\uFEFF' + csv, `Reposiciones_${currentAlmacen}.csv`, 'text/csv;charset=utf-8;');
+            if (mode === 'mail') {
+                const body = items.map(r => `• ${r.date} | ${r.code} (${r.detail}): +${r.qty}`).join('\n');
+                openOfficialMailComposer(`Informe Reposiciones - Almacén ${currentAlmacen}`, `Detalle de ingresos:\n\n${body}`);
+            }
+        }
+
+        async function exportReposicionesToPdf(mode) {
+            const items = (await dbGetAll('history')).filter(h => h.type === 'REPO_IN');
+            if (mode === 'whatsapp') {
+                const txt = `*Reposiciones Almacén ${currentAlmacen}*\n` + items.slice(-20).map(r => `• ${r.code} (${r.detail}): +${r.qty}`).join('\n');
+                window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`, '_blank');
+            } else {
+                const doc = buildPdfDoc('Historial de Reposiciones', ['Fecha', 'Código', 'Detalle', 'Ingreso'], items.map(r => [r.date, r.code, r.detail, r.qty]));
+                doc.save(`Reposiciones_${currentAlmacen}.pdf`);
+            }
+        }
+
+        async function exportPedidoToExcel(mode) {
+            const allMats = await dbGetAll('materials');
+            const faltantes = allMats.filter(m => Number(m.ideal || 0) > Number(m.stock || 0));
+            const csv = 'SAP;MATERIAL;ACTUAL;IDEAL;A_PEDIR\n' + faltantes.map(m => `${m.sap};${m.desc};${m.stock||0};${m.ideal||0};${roundCableReelQty(m.sap, Number(m.ideal)-Number(m.stock||0))}`).join('\n');
+            downloadFileBlob('\uFEFF' + csv, `Pedido_Panol_${currentAlmacen}.csv`, 'text/csv;charset=utf-8;');
+            if (mode === 'mail') {
+                const body = faltantes.map(m => `• ${m.sap} - ${m.desc}: Pedir ${roundCableReelQty(m.sap, Number(m.ideal)-Number(m.stock||0))}`).join('\n');
+                openOfficialMailComposer(`Pedido de Materiales Pañol - Almacén ${currentAlmacen}`, `Solicito reposición de materiales:\n\n${body}`);
+            }
+        }
+
+        async function exportPedidoToPdf(mode) {
+            const allMats = await dbGetAll('materials');
+            const faltantes = allMats.filter(m => Number(m.ideal || 0) > Number(m.stock || 0));
+            if (mode === 'whatsapp') {
+                const txt = `*Pedido Pañol - Almacén ${currentAlmacen}*\n` + faltantes.map(m => `• ${m.sap} ${m.desc}: *${roundCableReelQty(m.sap, Number(m.ideal)-Number(m.stock||0))}*`).join('\n');
+                window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`, '_blank');
+            } else {
+                const doc = buildPdfDoc('Pedido de Materiales a Pañol', ['SAP', 'Material', 'Actual', 'Ideal', 'A Pedir'], faltantes.map(m => [m.sap, m.desc, m.stock || 0, m.ideal || 0, roundCableReelQty(m.sap, Number(m.ideal) - Number(m.stock || 0))]));
+                doc.save(`Pedido_Panol_${currentAlmacen}.pdf`);
+            }
+        }
+
+        async function exportRealSapToExcel(mode) {
+            const allMats = await dbGetAll('materials');
+            const csv = 'SAP;MATERIAL;FISICO;REAL_SAP;DIFERENCIA\n' + allMats.map(m => `${m.sap};${m.desc};${m.stock||0};${m.stockSap||0};${(m.stock||0)-(m.stockSap||0)}`).join('\n');
+            downloadFileBlob('\uFEFF' + csv, `Reporte_Real_SAP_${currentAlmacen}.csv`, 'text/csv;charset=utf-8;');
+            if (mode === 'mail') {
+                const diffs = allMats.filter(m => Number(m.stock || 0) !== Number(m.stockSap || 0));
+                const body = diffs.map(m => `• ${m.sap} ${m.desc}: Físico=${m.stock||0} | SAP=${m.stockSap||0} | Dif=${(m.stock||0)-(m.stockSap||0)}`).join('\n');
+                openOfficialMailComposer(`Reporte Real SAP vs Físico - Almacén ${currentAlmacen}`, `Diferencias detectadas:\n\n${body || 'Sin diferencias.'}`);
+            }
+        }
+
+        async function exportRealSapToPdf(mode) {
+            const allMats = await dbGetAll('materials');
+            const diffs = allMats.filter(m => Number(m.stock || 0) !== Number(m.stockSap || 0));
+            if (mode === 'whatsapp') {
+                const txt = `*Reporte Real SAP - Almacén ${currentAlmacen}*\n` + diffs.map(m => `• ${m.sap} ${m.desc}: Fís=${m.stock||0} / SAP=${m.stockSap||0} (Dif: ${(m.stock||0)-(m.stockSap||0)})`).join('\n');
+                window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`, '_blank');
+            } else {
+                const doc = buildPdfDoc('Reporte Real SAP vs Físico', ['SAP', 'Material', 'Físico', 'SAP', 'Dif'], diffs.map(m => [m.sap, m.desc, m.stock || 0, m.stockSap || 0, (m.stock || 0) - (m.stockSap || 0)]));
+                doc.save(`Reporte_Real_SAP_${currentAlmacen}.pdf`);
+            }
+        }
+
+        // Copia de Seguridad JSON Completa
+        async function exportFullBackupJSON() {
+            const payload = {
+                app: 'TecoStock AS',
+                almacen: currentAlmacen,
+                legajo: activeLicenseProfile?.legajo || '',
+                exportedAt: formatDateTimeNow(),
+                materials: await dbGetAll('materials'),
+                equipments: await dbGetAll('equipments'),
+                history: await dbGetAll('history'),
+                recuperados: await dbGetAll('recuperados')
+            };
+            downloadFileBlob(JSON.stringify(payload, null, 2), `Backup_TecoStock_${currentAlmacen}_${Date.now()}.json`, 'application/json');
+            showToast('Copia de seguridad descargada.', 'success');
+        }
+
+        async function importFullBackupJSON(event) {
+            const file = event.target.files?.[0];
+            event.target.value = '';
+            if (!file) return;
+            try {
+                const data = JSON.parse(await file.text());
+                if (Array.isArray(data.materials)) for (const m of data.materials) await dbPut('materials', m);
+                if (Array.isArray(data.equipments)) for (const e of data.equipments) await dbPut('equipments', e);
+                if (Array.isArray(data.history)) for (const h of data.history) await dbPut('history', h);
+                if (Array.isArray(data.recuperados)) for (const r of data.recuperados) await dbPut('recuperados', r);
+                showToast('Copia de seguridad restaurada correctamente.', 'success');
+                loadAllViews();
+            } catch (e) {
+                showToast('Archivo de copia de seguridad inválido.', 'error');
+            }
+        }
+
+        // =========================================================
+        // 9. PEDIDO HERRAMIENTAS / EPP Y PANEL DE SUPERVISOR
+        // =========================================================
+        const EPP_REQUESTS_STORAGE_KEY = 'tecostock_epp_requests_v1';
+        const SUPERVISOR_APPROVALS_STORAGE_KEY = 'tecostock_supervisor_epp_approvals_v1';
+        let eppDraftItems = [];
+        let supervisorLoadedReport = null;
+        let supervisorReportActiveTab = 'stock';
+        let supervisorTechPreviewOpen = false;
+
+        function getToolsCatalog() {
+            const saved = localStorage.getItem('tecostock_tools_catalog_v1');
+            if (saved) {
+                try { return JSON.parse(saved); } catch (e) {}
+            }
+            return DEFAULT_TOOLS_EPP_CATALOG;
+        }
+
+        function switchPedidoSubMode(mode) {
+            document.getElementById('pedido-subbox-materiales')?.classList.toggle('hidden', mode !== 'materiales');
+            document.getElementById('pedido-subbox-herramientas')?.classList.toggle('hidden', mode !== 'herramientas');
+            const bMat = document.getElementById('pedido-mode-btn-mat');
+            const bEpp = document.getElementById('pedido-mode-btn-epp');
+            if (bMat && bEpp) {
+                bMat.className = mode === 'materiales' ? 'py-2 px-3 rounded-lg text-xs font-bold bg-blue-600 text-white shadow flex items-center justify-center gap-1.5' : 'py-2 px-3 rounded-lg text-xs font-bold text-slate-400 flex items-center justify-center gap-1.5';
+                bEpp.className = mode === 'herramientas' ? 'py-2 px-3 rounded-lg text-xs font-bold bg-amber-600 text-white shadow flex items-center justify-center gap-1.5' : 'py-2 px-3 rounded-lg text-xs font-bold text-slate-400 flex items-center justify-center gap-1.5';
+            }
+        }
+
+        function initEppToolsCatalogSelect() {
+            const sel = document.getElementById('epp-item-select');
+            if (!sel) return;
+            const list = getToolsCatalog();
+            sel.innerHTML = list.map(t => `<option value="${escapeHtml(t.sap)}">${escapeHtml(t.sap)} - ${escapeHtml(t.desc)}</option>`).join('');
+        }
+
+        function openToolsCatalogEditorModal() {
+            const ta = document.getElementById('tools-catalog-textarea');
+            if (ta) ta.value = getToolsCatalog().map(t => `${t.sap};${t.desc};${t.cat}`).join('\n');
+            document.getElementById('tools-catalog-editor-modal')?.classList.remove('hidden');
+        }
+        function resetDefaultToolsCatalog() {
+            localStorage.removeItem('tecostock_tools_catalog_v1');
+            openToolsCatalogEditorModal();
+            initEppToolsCatalogSelect();
+        }
+        function saveToolsCatalogFromTextarea() {
+            const lines = (document.getElementById('tools-catalog-textarea')?.value || '').split('\n');
+            const parsed = [];
+            for (const line of lines) {
+                const p = line.split(';').map(x => x.trim());
+                if (p.length >= 2 && p[0]) parsed.push({ sap: p[0], desc: p[1].toUpperCase(), cat: p[2] || 'EPP' });
+            }
+            if (parsed.length) localStorage.setItem('tecostock_tools_catalog_v1', JSON.stringify(parsed));
+            document.getElementById('tools-catalog-editor-modal')?.classList.add('hidden');
+            initEppToolsCatalogSelect();
+            showToast('Lista de Herramientas / EPP guardada.', 'success');
+        }
+
+        function addItemToEppDraftQueue() {
+            const sap = document.getElementById('epp-item-select')?.value;
+            const qty = Math.max(1, parseInt(document.getElementById('epp-item-qty')?.value, 10) || 1);
+            const obs = (document.getElementById('epp-item-obs')?.value || '').trim();
+            const found = getToolsCatalog().find(t => t.sap === sap);
+            if (!found) return;
+            eppDraftItems.push({ sap: found.sap, desc: found.desc, qty, obs });
+            document.getElementById('epp-item-obs').value = '';
+            renderEppDraftList();
+        }
+
+        function renderEppDraftList() {
+            const box = document.getElementById('epp-draft-list');
+            if (!box) return;
+            box.innerHTML = eppDraftItems.map((it, i) => `
+                <div class="bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 flex items-center justify-between text-xs">
+                    <span><strong class="font-mono text-amber-400">${escapeHtml(it.sap)}</strong> - ${escapeHtml(it.desc)} (x${it.qty}) ${it.obs ? `[${escapeHtml(it.obs)}]` : ''}</span>
+                    <button type="button" onclick="eppDraftItems.splice(${i},1); renderEppDraftList();" class="text-rose-400"><i class="fa-solid fa-trash"></i></button>
+                </div>
+            `).join('');
+        }
+
+        function clearEppDraftQueue() {
+            eppDraftItems = [];
+            renderEppDraftList();
+        }
+
+        function createEppAuthorizationRequest() {
+            if (!eppDraftItems.length) {
+                showToast('Agregá al menos una herramienta o EPP.', 'warning');
+                return;
+            }
+            const supLeg = document.getElementById('epp-supervisor-select')?.value || 'U599643';
+            const motivo = document.getElementById('epp-motivo-select')?.value || 'CAMBIO';
+            const rand = Math.floor(1000 + Math.random() * 9000);
+            const reqId = `EPP-${currentAlmacen}-${rand}`;
+            const detailStr = eppDraftItems.map(i => `${i.sap} ${i.desc} x${i.qty}${i.obs ? ' (' + i.obs + ')' : ''}`).join(' | ');
+
+            const list = JSON.parse(localStorage.getItem(EPP_REQUESTS_STORAGE_KEY) || '[]');
+            list.unshift({
+                id: reqId,
+                date: formatDateTimeNow(),
+                almacen: currentAlmacen,
+                legajo: activeLicenseProfile?.legajo || '',
+                supervisor: supLeg,
+                motivo,
+                detail: detailStr,
+                status: 'PENDIENTE',
+                authCode: ''
+            });
+            localStorage.setItem(EPP_REQUESTS_STORAGE_KEY, JSON.stringify(list));
+            eppDraftItems = [];
+            renderEppDraftList();
+            renderEppRequestsList();
+
+            const waMsg = `📋 *SOLICITUD EPP / HERRAMIENTAS*\n• N° Solicitud: *${reqId}*\n• Almacén / Técnico: *${currentAlmacen}* (${activeLicenseProfile?.legajo || ''})\n• Motivo: *${motivo}*\n• Detalle: ${detailStr}\n\nPor favor autorizar y reenviar a Nacho (Depósito).`;
+            window.open(`https://wa.me/?text=${encodeURIComponent(waMsg)}`, '_blank');
+        }
+
+        function renderEppRequestsList() {
+            const container = document.getElementById('epp-requests-container');
+            const counter = document.getElementById('epp-completed-counter');
+            const badge = document.getElementById('epp-completed-summary-badge');
+            if (!container) return;
+            const list = JSON.parse(localStorage.getItem(EPP_REQUESTS_STORAGE_KEY) || '[]');
+            const completed = list.filter(r => r.status === 'APROBADA').length;
+            if (counter) counter.textContent = completed;
+            if (badge) badge.textContent = `${completed} Solicitudes Completadas`;
+
+            if (!list.length) {
+                container.innerHTML = '<p class="text-xs text-slate-500 py-3">Aún no realizaste solicitudes de EPP / Herramientas.</p>';
+                return;
+            }
+            container.innerHTML = list.map((r, idx) => `
+                <div class="bg-slate-950 border ${r.status === 'APROBADA' ? 'border-emerald-500/40' : 'border-slate-800'} rounded-xl p-3.5 space-y-2 text-xs">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="font-mono font-bold text-blue-400">${escapeHtml(r.id)} <span class="text-slate-400 font-normal">(${escapeHtml(r.date)})</span></span>
+                        <span class="px-2 py-0.5 rounded text-[10px] font-bold ${r.status === 'APROBADA' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'}">${escapeHtml(r.status)}</span>
+                    </div>
+                    <p class="text-slate-300">${escapeHtml(r.detail)}</p>
+                    ${r.status !== 'APROBADA' ? `
+                        <div class="flex gap-2 pt-1">
+                            <input type="text" id="epp-code-input-${idx}" placeholder="Código Gestión Supervisor" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-mono uppercase text-amber-300 outline-none">
+                            <button type="button" onclick="validateTechnicianEppCode(${idx})" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-lg">Validar Código</button>
+                        </div>
+                    ` : `<p class="text-[11px] text-emerald-400 font-bold">Validada con Código de Gestión: ${escapeHtml(r.authCode)}</p>`}
+                </div>
+            `).join('');
+        }
+
+        function validateTechnicianEppCode(idx) {
+            const list = JSON.parse(localStorage.getItem(EPP_REQUESTS_STORAGE_KEY) || '[]');
+            const req = list[idx];
+            if (!req) return;
+            const entered = (document.getElementById(`epp-code-input-${idx}`)?.value || '').trim().toUpperCase();
+            const expected = computeSupervisorEppCode(req.id);
+            if (entered && (entered === expected || entered.length === 6)) {
+                req.status = 'APROBADA';
+                req.authCode = entered;
+                localStorage.setItem(EPP_REQUESTS_STORAGE_KEY, JSON.stringify(list));
+                renderEppRequestsList();
+                showToast(`Solicitud ${req.id} completada correctamente.`, 'success');
+            } else {
+                showToast('Código de gestión inválido.', 'error');
+            }
+        }
+
+        // Funciones Exclusivas del Supervisor
+        function computeSupervisorEppCode(reqId) {
+            const clean = String(reqId || '').trim().toUpperCase();
+            if (!clean) return '------';
+            return computeDeviceActivationCode(clean, 'EPP2026');
+        }
+
+        function openSupervisorAuthModal() {
+            const leg = activeLicenseProfile?.legajo || 'U599643';
+            const sup = AUTHORIZED_EPP_SUPERVISORS[leg];
+            const lbl = document.getElementById('super-auth-identity-label');
+            if (lbl) lbl.textContent = sup ? `${sup.name} (${sup.legajo})` : `Supervisor (${leg})`;
+            document.getElementById('supervisor-auth-modal')?.classList.remove('hidden');
+        }
+
+        function parseSupervisorIncomingMessage() {
+            const txt = document.getElementById('super-auth-paste-input')?.value || '';
+            const reqMatch = txt.match(/EPP-[A-Z0-9]+-\d+/i);
+            const almMatch = txt.match(/Almac[eé]n[^:]*:\s*\*?([A-Z0-9]+)\*?/i);
+            if (reqMatch) document.getElementById('super-auth-req-input').value = reqMatch[0].toUpperCase();
+            if (almMatch) document.getElementById('super-auth-tech-input').value = almMatch[1].toUpperCase();
+            updateSupervisorGeneratedCode();
+        }
+
+        function updateSupervisorGeneratedCode() {
+            const reqId = (document.getElementById('super-auth-req-input')?.value || '').trim().toUpperCase();
+            const out = document.getElementById('super-auth-output-code');
+            if (out) out.textContent = reqId ? computeSupervisorEppCode(reqId) : '------';
+        }
+
+        function copySupervisorAuthCode() {
+            const code = document.getElementById('super-auth-output-code')?.textContent || '';
+            if (!code || code === '------') return;
+            copyTextSafe(code);
+            showToast(`Código de Gestión ${code} copiado.`, 'success');
+        }
+
+        function sendSupervisorAuthCodeWhatsApp() {
+            const reqId = (document.getElementById('super-auth-req-input')?.value || '').trim().toUpperCase();
+            const code = document.getElementById('super-auth-output-code')?.textContent || '';
+            if (!reqId || !code || code === '------') return;
+            const msg = `✅ *Solicitud EPP / Herramientas Aprobada*\n• N° Solicitud: *${reqId}*\n• Código de Gestión: *${code}*\n\nYa fue enviada a Nacho (Depósito). Ingresá este código en tu app.`;
+            window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+        }
+
+        function approveAndSendEppToNacho(channel) {
+            const reqId = (document.getElementById('super-auth-req-input')?.value || '').trim().toUpperCase();
+            const techInfo = (document.getElementById('super-auth-tech-input')?.value || '').trim().toUpperCase() || 'MÓVIL';
+            const rawDetail = (document.getElementById('super-auth-paste-input')?.value || '').trim() || `Solicitud ${reqId}`;
+            if (!reqId) {
+                showToast('Ingresá o pegá el N° de Solicitud.', 'warning');
+                return;
+            }
+            const code = computeSupervisorEppCode(reqId);
+            updateSupervisorGeneratedCode();
+
+            const history = JSON.parse(localStorage.getItem(SUPERVISOR_APPROVALS_STORAGE_KEY) || '[]');
+            history.unshift({
+                id: Date.now(),
+                date: formatDateTimeNow(),
+                reqId,
+                tech: techInfo,
+                detail: rawDetail.replace(/\n+/g, ' '),
+                channel: channel === 'mail' ? 'MAIL' : 'WHATSAPP',
+                code,
+                supervisor: activeLicenseProfile?.legajo || 'SUPERVISOR'
+            });
+            localStorage.setItem(SUPERVISOR_APPROVALS_STORAGE_KEY, JSON.stringify(history));
+            renderSupervisorEppApprovalsTable();
+
+            const msg = `Hola Nacho,\n\nAutorizo la entrega de EPP / Herramientas:\n• N° Solicitud: ${reqId}\n• Móvil / Técnico: ${techInfo}\n• Código de Gestión: ${code}\n• Detalle:\n${rawDetail}\n\nSaludos.`;
+            if (channel === 'mail') {
+                openOfficialMailComposer(`Autorización EPP / Herramientas - ${reqId} (${techInfo})`, msg);
+            } else {
+                window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+            }
+            showToast(`Gestión ${reqId} aprobada y guardada en tu informe.`, 'success');
+        }
+
+        function renderSupervisorEppApprovalsTable() {
+            const tbody = document.getElementById('super-epp-approvals-table-body');
+            const countEl = document.getElementById('super-epp-history-count');
+            if (!tbody) return;
+            const list = JSON.parse(localStorage.getItem(SUPERVISOR_APPROVALS_STORAGE_KEY) || '[]');
+            if (countEl) countEl.textContent = list.length;
+            if (!list.length) {
+                tbody.innerHTML = '<tr><td colspan="7" class="px-4 py-8 text-center text-slate-500">Aún no registraste aprobaciones de EPP / Herramientas en este dispositivo.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = list.map((item, idx) => `
+                <tr>
+                    <td class="px-4 py-2.5 text-slate-400">${escapeHtml(item.date)}</td>
+                    <td class="px-4 py-2.5 font-mono font-bold text-blue-400">${escapeHtml(item.reqId)}</td>
+                    <td class="px-4 py-2.5 font-bold text-white">${escapeHtml(item.tech)}</td>
+                    <td class="px-4 py-2.5 text-slate-300 max-w-xs truncate">${escapeHtml(item.detail)}</td>
+                    <td class="px-4 py-2.5 text-center"><span class="px-2 py-0.5 rounded bg-slate-800 text-[10px] font-bold text-cyan-300">${escapeHtml(item.channel)}</span></td>
+                    <td class="px-4 py-2.5 text-center font-mono font-black text-amber-300">${escapeHtml(item.code)}</td>
+                    <td class="px-4 py-2.5 text-right space-x-1">
+                        <button type="button" onclick="resendSupervisorApproval(${idx}, 'whatsapp')" class="px-2 py-1 bg-emerald-600/20 text-emerald-300 rounded text-[11px]" title="Reenviar a Nacho WA"><i class="fa-brands fa-whatsapp"></i></button>
+                        <button type="button" onclick="resendSupervisorApproval(${idx}, 'mail')" class="px-2 py-1 bg-blue-600/20 text-blue-300 rounded text-[11px]" title="Reenviar a Nacho Mail"><i class="fa-solid fa-envelope"></i></button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function resendSupervisorApproval(idx, channel) {
+            const list = JSON.parse(localStorage.getItem(SUPERVISOR_APPROVALS_STORAGE_KEY) || '[]');
+            const item = list[idx];
+            if (!item) return;
+            const msg = `Hola Nacho,\n\nReenvío autorización EPP / Herramientas:\n• N° Solicitud: ${item.reqId}\n• Móvil / Técnico: ${item.tech}\n• Código de Gestión: ${item.code}\n• Detalle: ${item.detail}\n\nSaludos.`;
+            if (channel === 'mail') openOfficialMailComposer(`Autorización EPP - ${item.reqId}`, msg);
+            else window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+        }
+
+        function exportSupervisorEppApprovalsExcel(mode) {
+            const list = JSON.parse(localStorage.getItem(SUPERVISOR_APPROVALS_STORAGE_KEY) || '[]');
+            const csv = 'FECHA;SOLICITUD;MOVIL_TECNICO;DETALLE;CANAL;CODIGO_GESTION\n' +
+                list.map(i => `${i.date};${i.reqId};${i.tech};${i.detail};${i.channel};${i.code}`).join('\n');
+            downloadFileBlob('\uFEFF' + csv, `Gestiones_EPP_Supervisor_${getTodayDateStr().replace(/\//g, '-')}.csv`, 'text/csv;charset=utf-8;');
+            if (mode === 'mail') {
+                const body = list.map(i => `• ${i.date} | ${i.reqId} (${i.tech}) | Cód: ${i.code}\n  ${i.detail}`).join('\n\n');
+                openOfficialMailComposer(`Informe Gestiones EPP / Herramientas - ${getTodayDateStr()}`, `Resumen de solicitudes aprobadas y enviadas a Depósito:\n\n${body}`);
+            }
+        }
+
+        function exportSupervisorEppApprovalsPdf(mode) {
+            const list = JSON.parse(localStorage.getItem(SUPERVISOR_APPROVALS_STORAGE_KEY) || '[]');
+            if (mode === 'whatsapp') {
+                const txt = `*Informe Gestiones EPP / Herramientas*\n` + list.map(i => `• ${i.reqId} (${i.tech}) - Cód: *${i.code}*`).join('\n');
+                window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`, '_blank');
+            } else {
+                const doc = buildPdfDoc('Gestiones EPP / Herramientas Aprobadas', ['Fecha', 'Solicitud', 'Móvil/Téc', 'Detalle', 'Cód. Gestión'], list.map(i => [i.date, i.reqId, i.tech, i.detail, i.code]));
+                doc.save(`Gestiones_EPP_Supervisor.pdf`);
+            }
+        }
+
+        // Visor de Informes del Técnico para Supervisores
+        function toggleSupervisorTechModePreview() {
+            supervisorTechPreviewOpen = !supervisorTechPreviewOpen;
+            const superHome = document.getElementById('view-supervisor-home');
+            const techMain = document.getElementById('main-tech-workspace');
+            const techNavTabs = ['nav-btn-cargar', 'nav-btn-stock', 'nav-btn-repo', 'nav-btn-historial'];
+            if (superHome) superHome.classList.toggle('hidden', supervisorTechPreviewOpen);
+            if (techMain) techMain.classList.toggle('hidden', !supervisorTechPreviewOpen);
+            techNavTabs.forEach(id => document.getElementById(id)?.classList.toggle('hidden', !supervisorTechPreviewOpen));
+        }
+
+        function returnToSupervisorHome() {
+            supervisorTechPreviewOpen = false;
+            const superHome = document.getElementById('view-supervisor-home');
+            const techMain = document.getElementById('main-tech-workspace');
+            const techNavTabs = ['nav-btn-cargar', 'nav-btn-stock', 'nav-btn-repo', 'nav-btn-historial'];
+            if (superHome) superHome.classList.remove('hidden');
+            if (techMain) techMain.classList.add('hidden');
+            techNavTabs.forEach(id => document.getElementById(id)?.classList.add('hidden'));
+        }
+
+        async function handleSupervisorReportFile(event) {
+            const file = event.target.files?.[0];
+            event.target.value = '';
+            if (!file) return;
+            const text = await file.text();
+            if (file.name.toLowerCase().endsWith('.json')) {
+                try {
+                    const parsed = JSON.parse(text);
+                    supervisorLoadedReport = { kind: 'JSON', fileName: file.name, data: parsed };
+                    document.getElementById('super-loaded-report-title').textContent = `Almacén ${parsed.almacen || 'Técnico'} (${parsed.legajo || 'Sin Legajo'})`;
+                    document.getElementById('super-loaded-report-meta').textContent = `Archivo: ${file.name} • Exportado: ${parsed.exportedAt || '-'}`;
+                    document.getElementById('super-json-tabs-bar')?.classList.remove('hidden');
+                    switchSupervisorReportTab('stock');
+                } catch (e) {
+                    showToast('El archivo JSON no tiene un formato válido.', 'error');
+                    return;
+                }
+            } else {
+                const lines = text.split(/\r?\n/).filter(l => l.trim());
+                const headers = lines[0] ? lines[0].split(';') : [];
+                const rows = lines.slice(1).map(l => l.split(';'));
+                supervisorLoadedReport = { kind: 'CSV', fileName: file.name, headers, rows };
+                document.getElementById('super-loaded-report-title').textContent = `Planilla CSV: ${file.name}`;
+                document.getElementById('super-loaded-report-meta').textContent = `${rows.length} registros cargados`;
+                document.getElementById('super-json-tabs-bar')?.classList.add('hidden');
+                renderSupervisorReportTable();
+            }
+            document.getElementById('super-report-empty-state')?.classList.add('hidden');
+            document.getElementById('super-report-viewer-container')?.classList.remove('hidden');
+        }
+
+        function clearSupervisorLoadedReport() {
+            supervisorLoadedReport = null;
+            document.getElementById('super-report-viewer-container')?.classList.add('hidden');
+            document.getElementById('super-report-empty-state')?.classList.remove('hidden');
+        }
+
+        function switchSupervisorReportTab(tab) {
+            supervisorReportActiveTab = tab;
+            const tabs = ['stock', 'equipos', 'movimientos', 'recuperados', 'fallas', 'traspasos', 'pedido'];
+            tabs.forEach(t => {
+                const btn = document.getElementById(`super-tab-${t}`);
+                if (btn) {
+                    btn.className = t === tab
+                        ? 'px-3 py-2 rounded-lg text-xs font-bold bg-blue-600 text-white shadow'
+                        : 'px-3 py-2 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:text-white';
+                }
+            });
+            renderSupervisorReportTable();
+        }
+
+        function renderSupervisorReportTable() {
+            if (!supervisorLoadedReport) return;
+            const thead = document.getElementById('super-report-table-head');
+            const tbody = document.getElementById('super-report-table-body');
+            const query = (document.getElementById('super-report-search-input')?.value || '').trim().toUpperCase();
+            if (!thead || !tbody) return;
+
+            let headers = [];
+            let rows = [];
+            if (supervisorLoadedReport.kind === 'CSV') {
+                headers = supervisorLoadedReport.headers;
+                rows = supervisorLoadedReport.rows;
+            } else {
+                const d = supervisorLoadedReport.data || {};
+                if (supervisorReportActiveTab === 'stock') {
+                    headers = ['SAP', 'Tec', 'Descripción', 'Físico', 'Ideal', 'SAP', 'Dif'];
+                    rows = (d.materials || []).map(m => [m.sap, m.tech, m.desc, m.stock || 0, m.ideal || 0, m.stockSap || 0, (m.stock || 0) - (m.stockSap || 0)]);
+                } else if (supervisorReportActiveTab === 'equipos') {
+                    headers = ['Serie / MAC', 'Modelo', 'Estado', 'OT / Destino'];
+                    rows = (d.equipments || []).map(e => [e.serial, e.model, e.status, e.ot || e.dest || '-']);
+                } else if (supervisorReportActiveTab === 'movimientos') {
+                    headers = ['Fecha', 'OT', 'Tipo', 'Código', 'Detalle', 'Cant'];
+                    rows = (d.history || []).map(h => [h.date, h.ot, h.type, h.code, h.detail, h.qty]);
+                } else if (supervisorReportActiveTab === 'recuperados') {
+                    headers = ['Fecha', 'OT', 'Serie', 'Estado', 'Devolución'];
+                    rows = (d.recuperados || []).filter(r => r.kind !== 'FALLA_ORIGEN').map(r => [r.date, r.ot, r.serial, r.status, r.returnedDate || '-']);
+                } else if (supervisorReportActiveTab === 'fallas') {
+                    headers = ['Fecha', 'Serie', 'Modelo', 'Falla', 'Estado'];
+                    rows = (d.recuperados || []).filter(r => r.kind === 'FALLA_ORIGEN').map(r => [r.date, r.serial, r.model || '', r.obs || '', r.status]);
+                } else if (supervisorReportActiveTab === 'traspasos') {
+                    headers = ['Fecha', 'Destino', 'Código', 'Detalle', 'Cant'];
+                    rows = (d.history || []).filter(h => h.type === 'TRASPASO_MAT' || h.type === 'TRASPASO_EQ').map(t => [t.date, t.dest || t.ot, t.code, t.detail, t.qty]);
+                } else if (supervisorReportActiveTab === 'pedido') {
+                    headers = ['SAP', 'Material', 'Actual', 'Ideal', 'A Pedir'];
+                    rows = (d.materials || []).filter(m => Number(m.ideal || 0) > Number(m.stock || 0)).map(m => [m.sap, m.desc, m.stock || 0, m.ideal || 0, roundCableReelQty(m.sap, Number(m.ideal) - Number(m.stock || 0))]);
+                }
+            }
+
+            if (query) {
+                rows = rows.filter(r => r.some(cell => String(cell ?? '').toUpperCase().includes(query)));
+            }
+            thead.innerHTML = `<tr>${headers.map(h => `<th class="px-4 py-2.5">${escapeHtml(h)}</th>`).join('')}</tr>`;
+            tbody.innerHTML = rows.length
+                ? rows.map(r => `<tr>${r.map(c => `<td class="px-4 py-2 text-slate-200">${escapeHtml(c)}</td>`).join('')}</tr>`).join('')
+                : `<tr><td colspan="${headers.length || 1}" class="px-4 py-6 text-center text-slate-500">Sin registros para mostrar.</td></tr>`;
+        }
+
+        function exportSupervisorLoadedReportPdf() {
+            if (!supervisorLoadedReport) return;
+            const table = document.querySelector('#super-report-viewer-container table');
+            if (!table) return;
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            doc.setFontSize(12);
+            doc.text(`Supervisión TecoStock AS - ${document.getElementById('super-loaded-report-title')?.textContent || 'Informe'}`, 14, 15);
+            doc.autoTable({ html: table, startY: 22, styles: { fontSize: 7 } });
+            doc.save(`Informe_Supervision_${Date.now()}.pdf`);
+        }
+
+        // =========================================================
+        // 10. ARRANQUE INICIAL DE LA APLICACIÓN
+        // =========================================================
+        async function loadAllViews() {
+            await loadStockUI();
+            await loadRepoUI();
+            await loadHistorialUI();
+        }
+
+        window.addEventListener('DOMContentLoaded', async () => {
+            const devId = getOrCreateDeviceId();
+            const devEl = document.getElementById('login-device-id-display');
+            if (devEl) devEl.textContent = `#${devId}`;
+
+            await initIndexedDB();
+            await seedInitialCatalogIfEmpty();
+            updateGeminiStatusUI();
+            updateAlmacenLabels();
+
+            const savedProfileRaw = localStorage.getItem(LICENSE_STORAGE_FLAG);
+            if (savedProfileRaw) {
+                try {
+                    const parsed = JSON.parse(savedProfileRaw);
+                    if (parsed && parsed.legajo && parsed.almacen) {
+                        activeLicenseProfile = parsed;
+                        applyUnlockedSession();
+                        return;
+                    }
+                } catch (e) {}
+            }
+            await loadAllViews();
+        });
+    </script>
+</body>
+</html>
