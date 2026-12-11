@@ -42,6 +42,8 @@
         ::-webkit-scrollbar-track { background: #0f172a; }
         ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
         ::-webkit-scrollbar-thumb:hover { background: #475569; }
+        .collapse-chevron { transition: transform 0.22s ease; }
+        .is-collapsed .collapse-chevron { transform: rotate(-90deg); }
     </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col justify-between antialiased">
@@ -120,254 +122,242 @@
         </div>
 
         <!-- Zona de Carga de Informes del Técnico -->
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-4">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div>
+        <div id="card-super-viewer" class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-6 shadow-xl space-y-4">
+            <div class="flex items-start sm:items-center justify-between gap-3">
+                <div class="flex-1 min-w-0">
                     <h3 class="text-sm font-bold text-white flex items-center gap-2">
                         <i class="fa-solid fa-folder-open text-blue-400"></i> Abrir Informe de Técnico
                     </h3>
-                    <p class="text-xs text-slate-400 mt-0.5">Seleccioná el archivo <strong class="text-slate-200">Copia de Seguridad (.json)</strong> o <strong class="text-slate-200">Reporte Excel (.csv)</strong> que te envió el técnico por WhatsApp o Mail.</p>
+                    <p class="text-xs text-slate-400 mt-0.5">Seleccioná el archivo <strong class="text-slate-200">Copia de Seguridad (.json)</strong> o <strong class="text-slate-200">Reporte Excel (.csv)</strong> que te envió el técnico.</p>
                 </div>
+                <button type="button" onclick="toggleCollapsibleCard('card-super-viewer')" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-bold border border-slate-700 flex items-center gap-1.5 shrink-0" title="Minimizar / Expandir sección">
+                    <span class="hidden sm:inline" data-collapse-label>Minimizar</span>
+                    <i class="fa-solid fa-chevron-down collapse-chevron text-xs"></i>
+                </button>
+            </div>
+
+            <div data-collapse-body class="space-y-4">
                 <div class="flex flex-wrap gap-2">
                     <button type="button" onclick="document.getElementById('super-report-file-input').click()" class="px-4 py-2.5 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded-xl shadow flex items-center gap-2 transition-all">
                         <i class="fa-solid fa-file-import"></i> Cargar Archivo de Informe (.json / .csv)
                     </button>
                     <input type="file" id="super-report-file-input" accept=".json,.csv,application/json,text/csv" class="hidden" onchange="handleSupervisorReportFile(event)">
                 </div>
-            </div>
 
-            <!-- Estado del Informe Cargado -->
-            <div id="super-report-empty-state" class="border-2 border-dashed border-slate-800 rounded-2xl p-10 text-center space-y-2">
-                <div class="w-12 h-12 rounded-2xl bg-blue-500/10 text-blue-400 mx-auto flex items-center justify-center text-xl">
-                    <i class="fa-solid fa-file-waveform"></i>
-                </div>
-                <p class="text-sm font-bold text-slate-300">Ningún informe cargado todavía</p>
-                <p class="text-xs text-slate-500 max-w-md mx-auto">Pedile al técnico que toque <strong>"Guardar Copia"</strong> en Información (para ver todo su almacén completo) o que te envíe cualquier reporte <strong>Excel (.csv)</strong>.</p>
-            </div>
-
-            <!-- Contenedor Visual del Informe Cargado (Idéntico a la App del Técnico) -->
-            <div id="super-report-viewer-container" class="hidden space-y-5 pt-2">
-                <div class="bg-slate-950 border border-blue-500/30 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
-                    <div class="flex items-center gap-3">
-                        <div class="w-10 h-10 rounded-xl bg-blue-600/20 text-blue-400 flex items-center justify-center font-black text-sm">
-                            <i class="fa-solid fa-truck-fast"></i>
-                        </div>
-                        <div>
-                            <h4 id="super-loaded-report-title" class="text-sm font-extrabold text-white">Almacén S000</h4>
-                            <p id="super-loaded-report-meta" class="text-xs text-slate-400">Exportado el --/--/----</p>
-                        </div>
+                <!-- Estado del Informe Cargado -->
+                <div id="super-report-empty-state" class="border-2 border-dashed border-slate-800 rounded-2xl p-8 sm:p-10 text-center space-y-2">
+                    <div class="w-12 h-12 rounded-2xl bg-blue-500/10 text-blue-400 mx-auto flex items-center justify-center text-xl">
+                        <i class="fa-solid fa-file-waveform"></i>
                     </div>
-                    <div class="flex flex-wrap gap-2">
-                        <button type="button" onclick="exportSupervisorLoadedReportPdf()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold rounded-lg border border-slate-700 flex items-center gap-1.5">
-                            <i class="fa-solid fa-file-pdf text-rose-400"></i> Descargar PDF
-                        </button>
-                        <button type="button" onclick="clearSupervisorLoadedReport()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold rounded-lg">
-                            Cerrar Informe
-                        </button>
+                    <p class="text-sm font-bold text-slate-300">Ningún informe cargado todavía</p>
+                    <p class="text-xs text-slate-500 max-w-md mx-auto">Pedile al técnico que toque <strong>"Guardar Copia"</strong> en Información (para ver todo su almacén completo) o que te envíe cualquier reporte <strong>Excel (.csv)</strong>.</p>
+                </div>
+
+                <!-- Contenedor Visual del Informe Cargado (Idéntico a la App del Técnico) -->
+                <div id="super-report-viewer-container" class="hidden space-y-5 pt-2">
+                    <!-- Tabla Dinámica del Visor -->
+                    <div class="overflow-x-auto rounded-xl border border-slate-800 max-h-[520px]">
+                        <table class="w-full text-left text-xs">
+                            <thead id="super-report-table-head" class="bg-slate-950 text-slate-400 uppercase text-[11px] border-b border-slate-800 sticky top-0"></thead>
+                            <tbody id="super-report-table-body" class="divide-y divide-slate-800/80"></tbody>
+                        </table>
                     </div>
-                </div>
-
-                <!-- Sub-pestañas del Informe (para Backup JSON completo) -->
-                <div id="super-json-tabs-bar" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-1.5 bg-slate-950 p-1.5 rounded-xl border border-slate-800">
-                    <button type="button" id="super-tab-stock" onclick="switchSupervisorReportTab('stock')" class="px-3 py-2 rounded-lg text-xs font-bold bg-blue-600 text-white shadow">
-                        <i class="fa-solid fa-boxes-stacked mr-1"></i> Mi Stock
-                    </button>
-                    <button type="button" id="super-tab-equipos" onclick="switchSupervisorReportTab('equipos')" class="px-3 py-2 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:text-white">
-                        <i class="fa-solid fa-router mr-1"></i> Equipos Móvil
-                    </button>
-                    <button type="button" id="super-tab-movimientos" onclick="switchSupervisorReportTab('movimientos')" class="px-3 py-2 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:text-white">
-                        <i class="fa-solid fa-clock-rotate-left mr-1"></i> OTs / Movim.
-                    </button>
-                    <button type="button" id="super-tab-recuperados" onclick="switchSupervisorReportTab('recuperados')" class="px-3 py-2 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:text-white">
-                        <i class="fa-solid fa-rotate-left mr-1"></i> Recuperados
-                    </button>
-                    <button type="button" id="super-tab-fallas" onclick="switchSupervisorReportTab('fallas')" class="px-3 py-2 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:text-white">
-                        <i class="fa-solid fa-circle-exclamation mr-1"></i> Fallas Origen
-                    </button>
-                    <button type="button" id="super-tab-traspasos" onclick="switchSupervisorReportTab('traspasos')" class="px-3 py-2 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:text-white">
-                        <i class="fa-solid fa-right-left mr-1"></i> Traspasos
-                    </button>
-                    <button type="button" id="super-tab-pedido" onclick="switchSupervisorReportTab('pedido')" class="px-3 py-2 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:text-white">
-                        <i class="fa-solid fa-file-invoice-dollar mr-1"></i> Pedido Pañol
-                    </button>
-                </div>
-
-                <!-- Filtro rápido dentro del visor -->
-                <div class="relative">
-                    <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
-                    <input type="text" id="super-report-search-input" oninput="renderSupervisorReportTable()" placeholder="Filtrar por código SAP, serie/MAC, OT o descripción..." class="w-full bg-slate-950 border border-slate-800 focus:border-blue-500 rounded-xl pl-9 pr-4 py-2.5 text-xs text-white outline-none">
-                </div>
-
-                <!-- Tabla Dinámica del Visor -->
-                <div class="overflow-x-auto rounded-xl border border-slate-800 max-h-[520px]">
-                    <table class="w-full text-left text-xs">
-                        <thead id="super-report-table-head" class="bg-slate-950 text-slate-400 uppercase text-[11px] border-b border-slate-800 sticky top-0"></thead>
-                        <tbody id="super-report-table-body" class="divide-y divide-slate-800/80"></tbody>
-                    </table>
                 </div>
             </div>
         </div>
 
         <!-- Historial Persistente de Solicitudes de EPP y Herramientas Aprobadas por el Supervisor -->
-        <div class="bg-slate-900 border border-emerald-500/30 rounded-2xl p-6 shadow-xl space-y-4">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-4">
-                <div>
+        <div id="card-super-epp" class="bg-slate-900 border border-emerald-500/30 rounded-2xl p-4 sm:p-6 shadow-xl space-y-4">
+            <div class="flex items-start sm:items-center justify-between gap-3">
+                <div class="flex-1 min-w-0">
                     <h3 class="text-sm font-bold text-white flex items-center gap-2">
-                        <i class="fa-solid fa-clipboard-check text-emerald-400"></i> Informe de Gestiones EPP / Herramientas Aprobadas y Enviadas a Nacho
+                        <i class="fa-solid fa-clipboard-check text-emerald-400"></i> Informe de Gestiones EPP / Herramientas
                     </h3>
                     <p class="text-xs text-slate-400 mt-0.5">Registro guardado automáticamente cada vez que aprobás una solicitud y la enviás a Depósito.</p>
                 </div>
-                <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="toggleCollapsibleCard('card-super-epp')" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-bold border border-slate-700 flex items-center gap-1.5 shrink-0" title="Minimizar / Expandir sección">
+                    <span class="hidden sm:inline" data-collapse-label>Minimizar</span>
+                    <i class="fa-solid fa-chevron-down collapse-chevron text-xs"></i>
+                </button>
+            </div>
+
+            <div data-collapse-body class="space-y-4 pt-2 border-t border-slate-800">
+                <div class="flex flex-wrap items-center justify-between gap-2">
                     <span class="px-2.5 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-bold">
                         Gestiones: <strong id="super-epp-history-count">0</strong>
                     </span>
-                    <button type="button" onclick="exportSupervisorEppApprovalsExcel('download')" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-emerald-300 text-xs font-bold rounded-xl border border-slate-700 flex items-center gap-1.5">
-                        <i class="fa-solid fa-file-excel"></i> Excel
-                    </button>
-                    <button type="button" onclick="exportSupervisorEppApprovalsPdf('download')" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold rounded-xl border border-slate-700 flex items-center gap-1.5">
-                        <i class="fa-solid fa-file-pdf text-rose-400"></i> PDF
-                    </button>
-                    <button type="button" onclick="exportSupervisorEppApprovalsPdf('whatsapp')" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-xl flex items-center gap-1.5">
-                        <i class="fa-brands fa-whatsapp"></i> WhatsApp
-                    </button>
-                    <button type="button" onclick="exportSupervisorEppApprovalsExcel('mail')" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded-xl flex items-center gap-1.5">
-                        <i class="fa-solid fa-envelope"></i> Mail
-                    </button>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" onclick="exportSupervisorEppApprovalsExcel('download')" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-emerald-300 text-xs font-bold rounded-xl border border-slate-700 flex items-center gap-1.5">
+                            <i class="fa-solid fa-file-excel"></i> Excel
+                        </button>
+                        <button type="button" onclick="exportSupervisorEppApprovalsPdf('download')" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold rounded-xl border border-slate-700 flex items-center gap-1.5">
+                            <i class="fa-solid fa-file-pdf text-rose-400"></i> PDF
+                        </button>
+                        <button type="button" onclick="exportSupervisorEppApprovalsPdf('whatsapp')" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-xl flex items-center gap-1.5">
+                            <i class="fa-brands fa-whatsapp"></i> WhatsApp
+                        </button>
+                        <button type="button" onclick="exportSupervisorEppApprovalsExcel('mail')" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded-xl flex items-center gap-1.5">
+                            <i class="fa-solid fa-envelope"></i> Mail
+                        </button>
+                    </div>
                 </div>
-            </div>
 
-            <div class="overflow-x-auto rounded-xl border border-slate-800 max-h-[420px]">
-                <table class="w-full text-left text-xs">
-                    <thead class="bg-slate-950 text-slate-400 uppercase text-[11px] border-b border-slate-800 sticky top-0">
-                        <tr>
-                            <th class="px-4 py-2.5">Fecha / Hora</th>
-                            <th class="px-4 py-2.5">N° Solicitud</th>
-                            <th class="px-4 py-2.5">Almacén / Técnico</th>
-                            <th class="px-4 py-2.5">Detalle Solicitado</th>
-                            <th class="px-4 py-2.5 text-center">Canal Envío</th>
-                            <th class="px-4 py-2.5 text-center">Cód. Gestión</th>
-                            <th class="px-4 py-2.5 text-right">Acciones</th>
-                        </tr>
-                    </thead>
-                    <tbody id="super-epp-approvals-table-body" class="divide-y divide-slate-800/80">
-                        <tr>
-                            <td colspan="7" class="px-4 py-8 text-center text-slate-500">Aún no registraste aprobaciones de EPP / Herramientas en este dispositivo.</td>
-                        </tr>
-                    </tbody>
-                </table>
+                <div class="overflow-x-auto rounded-xl border border-slate-800 max-h-[420px]">
+                    <table class="w-full text-left text-xs">
+                        <thead class="bg-slate-950 text-slate-400 uppercase text-[11px] border-b border-slate-800 sticky top-0">
+                            <tr>
+                                <th class="px-4 py-2.5">Fecha / Hora</th>
+                                <th class="px-4 py-2.5">N° Solicitud</th>
+                                <th class="px-4 py-2.5">Almacén / Técnico</th>
+                                <th class="px-4 py-2.5">Detalle Solicitado</th>
+                                <th class="px-4 py-2.5 text-center">Canal Envío</th>
+                                <th class="px-4 py-2.5 text-center">Cód. Gestión</th>
+                                <th class="px-4 py-2.5 text-right">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="super-epp-approvals-table-body" class="divide-y divide-slate-800/80">
+                            <tr>
+                                <td colspan="7" class="px-4 py-8 text-center text-slate-500">Aún no registraste aprobaciones de EPP / Herramientas en este dispositivo.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </div>
     </section>
 
     <!-- Contenido Principal (Técnicos / Admin - Intacto) -->
-    <main id="main-tech-workspace" class="max-w-7xl mx-auto px-4 py-6 w-full flex-grow space-y-6">
+    <main id="main-tech-workspace" class="max-w-7xl mx-auto px-4 py-5 sm:py-6 w-full flex-grow space-y-5 sm:space-y-6">
         <!-- ========================================================= -->
         <!-- PESTAÑA 1: CARGAR OT Y CONTADORES DE PRODUCCIÓN           -->
         <!-- ========================================================= -->
-        <section id="view-cargar" class="space-y-5">
+        <section id="view-cargar" class="space-y-4 sm:space-y-5">
             <!-- Contadores de Producción -->
-            <div class="grid grid-cols-3 gap-3">
-                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 text-center shadow-lg">
-                    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">OTs Hoy</span>
-                    <p id="prod-count-day" class="text-2xl font-black text-emerald-400 mt-1">0</p>
+            <div class="grid grid-cols-3 gap-2.5 sm:gap-3">
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3 sm:p-4 text-center shadow-lg">
+                    <span class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-400">OTs Hoy</span>
+                    <p id="prod-count-day" class="text-xl sm:text-2xl font-black text-emerald-400 mt-1">0</p>
                 </div>
-                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 text-center shadow-lg">
-                    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">OTs Semana</span>
-                    <p id="prod-count-week" class="text-2xl font-black text-blue-400 mt-1">0</p>
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3 sm:p-4 text-center shadow-lg">
+                    <span class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-400">OTs Semana</span>
+                    <p id="prod-count-week" class="text-xl sm:text-2xl font-black text-blue-400 mt-1">0</p>
                 </div>
-                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 text-center shadow-lg">
-                    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">OTs Mes</span>
-                    <p id="prod-count-month" class="text-2xl font-black text-indigo-400 mt-1">0</p>
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3 sm:p-4 text-center shadow-lg">
+                    <span class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-400">OTs Mes</span>
+                    <p id="prod-count-month" class="text-xl sm:text-2xl font-black text-indigo-400 mt-1">0</p>
                 </div>
             </div>
 
             <!-- Panel Principal de Carga de OT -->
-            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-5">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div>
+            <div id="card-ot-descarga" class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-6 shadow-xl space-y-4 sm:space-y-5">
+                <div class="flex items-start sm:items-center justify-between gap-3">
+                    <div class="flex-1 min-w-0">
                         <h2 class="text-base font-bold text-white flex items-center gap-2">
                             <i class="fa-solid fa-camera text-blue-500"></i> Descargar Orden de Trabajo (OT)
                         </h2>
-                        <p class="text-xs text-slate-400">Sacá foto o subí capturas de la pantalla de cierre de OT para descontar materiales y equipos automáticamente.</p>
+                        <p class="text-xs text-slate-400 mt-0.5">Sacá foto o subí capturas de cierre de OT para descontar materiales y equipos.</p>
                     </div>
-                    <button type="button" id="gemini-status-btn" onclick="openGeminiKeyModal(true)" class="px-3.5 py-2.5 bg-slate-800 hover:bg-slate-700 text-amber-300 text-xs font-bold rounded-xl border border-amber-500/40 transition-all flex items-center gap-1.5 shadow self-start sm:self-auto">
-                        <i class="fa-solid fa-wand-magic-sparkles"></i> <span id="gemini-status-btn-text">Vincular IA</span>
-                    </button>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button type="button" id="gemini-status-btn" onclick="openGeminiKeyModal(true)" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-amber-300 text-xs font-bold rounded-xl border border-amber-500/40 transition-all flex items-center gap-1.5 shadow">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i> <span id="gemini-status-btn-text">Vincular IA</span>
+                        </button>
+                        <button type="button" onclick="toggleCollapsibleCard('card-ot-descarga')" class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-bold border border-slate-700 flex items-center gap-1.5" title="Minimizar / Expandir sección">
+                            <span class="hidden sm:inline" data-collapse-label>Minimizar</span>
+                            <i class="fa-solid fa-chevron-down collapse-chevron text-xs"></i>
+                        </button>
+                    </div>
                 </div>
 
-                <!-- Banner de Procesamiento -->
-                <div id="ot-processing-banner" class="hidden bg-blue-950/70 border border-blue-500/40 rounded-xl p-4 flex items-center justify-between gap-3">
-                    <div class="flex items-center gap-3">
-                        <i class="fa-solid fa-circle-notch fa-spin text-blue-400 text-lg"></i>
-                        <div>
-                            <p class="text-xs font-bold text-white">Procesando imagen de OT...</p>
-                            <p id="ot-processing-subtitle" class="text-[11px] text-blue-200">Analizando códigos SAP, cantidades y series...</p>
+                <div data-collapse-body class="space-y-4">
+                    <!-- Banner de Procesamiento -->
+                    <div id="ot-processing-banner" class="hidden bg-blue-950/70 border border-blue-500/40 rounded-xl p-4 flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-3">
+                            <i class="fa-solid fa-circle-notch fa-spin text-blue-400 text-lg"></i>
+                            <div>
+                                <p class="text-xs font-bold text-white">Procesando imagen de OT...</p>
+                                <p id="ot-processing-subtitle" class="text-[11px] text-blue-200">Analizando códigos SAP, cantidades y series...</p>
+                            </div>
                         </div>
+                        <button type="button" onclick="cancelOTProcessing()" class="px-3 py-1.5 bg-rose-600/20 hover:bg-rose-600/40 text-rose-300 border border-rose-500/40 text-xs font-bold rounded-lg">
+                            Cancelar
+                        </button>
                     </div>
-                    <button type="button" onclick="cancelOTProcessing()" class="px-3 py-1.5 bg-rose-600/20 hover:bg-rose-600/40 text-rose-300 border border-rose-500/40 text-xs font-bold rounded-lg">
-                        Cancelar
-                    </button>
-                </div>
 
-                <!-- Botones de Acción de Carga -->
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <button type="button" onclick="requestOTActionWithGeminiCheck('camera')" class="p-4 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-bold text-xs shadow-lg shadow-blue-600/20 flex flex-col items-center justify-center gap-2 transition-all">
-                        <i class="fa-solid fa-camera text-2xl"></i>
-                        <span>Sacar Foto a la OT</span>
-                    </button>
-                    <button type="button" onclick="requestOTActionWithGeminiCheck('gallery')" class="p-4 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs border border-slate-700 flex flex-col items-center justify-center gap-2 transition-all">
-                        <i class="fa-solid fa-images text-2xl text-cyan-400"></i>
-                        <span>Subir Capturas de OT</span>
-                    </button>
-                    <button type="button" onclick="openManualOTModal()" class="p-4 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs border border-slate-700 flex flex-col items-center justify-center gap-2 transition-all">
-                        <i class="fa-solid fa-keyboard text-2xl text-emerald-400"></i>
-                        <span>Cargar OT Manual</span>
-                    </button>
-                </div>
-
-                <!-- Inputs ocultos para imágenes y cámara nativa -->
-                <input type="file" id="ot-gallery-input" accept="image/*" multiple class="hidden" onchange="handleOTImagesSelected(event)">
-                <input type="file" id="ot-native-camera-input" accept="image/*" capture="environment" class="hidden" onchange="handleOTImagesSelected(event)">
-                <input type="file" id="barcode-native-camera-input" accept="image/*" capture="environment" class="hidden" onchange="handleBarcodeNativeCameraSelected(event)">
-
-                <!-- Miniaturas de Capturas Cargadas -->
-                <div id="ot-thumbnails-container" class="hidden bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-2">
-                    <div class="flex items-center justify-between">
-                        <span class="text-[11px] font-bold text-slate-400">Capturas recientes:</span>
-                        <button type="button" onclick="clearOTThumbnails()" class="text-[11px] text-rose-400 hover:text-rose-300 font-semibold">Limpiar</button>
+                    <!-- Botones de Acción de Carga -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <button type="button" onclick="requestOTActionWithGeminiCheck('camera')" class="p-4 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-bold text-xs shadow-lg shadow-blue-600/20 flex flex-col items-center justify-center gap-2 transition-all">
+                            <i class="fa-solid fa-camera text-2xl"></i>
+                            <span>Sacar Foto a la OT</span>
+                        </button>
+                        <button type="button" onclick="requestOTActionWithGeminiCheck('gallery')" class="p-4 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs border border-slate-700 flex flex-col items-center justify-center gap-2 transition-all">
+                            <i class="fa-solid fa-images text-2xl text-cyan-400"></i>
+                            <span>Subir Capturas de OT</span>
+                        </button>
+                        <button type="button" onclick="openManualOTModal()" class="p-4 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs border border-slate-700 flex flex-col items-center justify-center gap-2 transition-all">
+                            <i class="fa-solid fa-keyboard text-2xl text-emerald-400"></i>
+                            <span>Cargar OT Manual</span>
+                        </button>
                     </div>
-                    <div id="ot-thumbs-list" class="flex flex-wrap gap-2"></div>
+
+                    <!-- Inputs ocultos para imágenes y cámara nativa -->
+                    <input type="file" id="ot-gallery-input" accept="image/*" multiple class="hidden" onchange="handleOTImagesSelected(event)">
+                    <input type="file" id="ot-native-camera-input" accept="image/*" capture="environment" class="hidden" onchange="handleOTImagesSelected(event)">
+                    <input type="file" id="barcode-native-camera-input" accept="image/*" capture="environment" class="hidden" onchange="handleBarcodeNativeCameraSelected(event)">
+
+                    <!-- Miniaturas de Capturas Cargadas -->
+                    <div id="ot-thumbnails-container" class="hidden bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-bold text-slate-400">Capturas recientes:</span>
+                            <button type="button" onclick="clearOTThumbnails()" class="text-[11px] text-rose-400 hover:text-rose-300 font-semibold">Limpiar</button>
+                        </div>
+                        <div id="ot-thumbs-list" class="flex flex-wrap gap-2"></div>
+                    </div>
                 </div>
             </div>
 
             <!-- Listado de OTs Descargadas Hoy -->
-            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-3">
-                <h3 class="text-sm font-bold text-white flex items-center gap-2">
-                    <i class="fa-solid fa-list-check text-emerald-400"></i> Órdenes Descargadas Hoy
-                </h3>
-                <div id="recent-ots-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-                    <p class="text-xs text-slate-500 col-span-full py-3">Aún no descargaste OTs en el día de hoy.</p>
+            <div id="card-ot-hoy" class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                    <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                        <i class="fa-solid fa-list-check text-emerald-400"></i> Órdenes Descargadas Hoy
+                    </h3>
+                    <button type="button" onclick="toggleCollapsibleCard('card-ot-hoy')" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-bold border border-slate-700 flex items-center gap-1.5 shrink-0" title="Minimizar / Expandir sección">
+                        <span class="hidden sm:inline" data-collapse-label>Minimizar</span>
+                        <i class="fa-solid fa-chevron-down collapse-chevron text-xs"></i>
+                    </button>
+                </div>
+                <div data-collapse-body>
+                    <div id="recent-ots-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                        <p class="text-xs text-slate-500 col-span-full py-3">Aún no descargaste OTs en el día de hoy.</p>
+                    </div>
                 </div>
             </div>
         </section>
 
-        <section id="view-stock" class="hidden space-y-5">
-            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
-                <div class="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
-                    <div>
+        <section id="view-stock" class="hidden space-y-4 sm:space-y-5">
+            <div id="card-stock-materiales" class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl space-y-4">
+                <div class="flex items-start sm:items-center justify-between gap-3">
+                    <div class="flex-1 min-w-0">
                         <h2 class="text-base font-bold text-white flex items-center gap-2">
                             <i class="fa-solid fa-boxes-stacked text-blue-500"></i> Inventario de Materiales - Almacén <span id="stock-almacen-title">NNN</span>
                         </h2>
-                        <p class="text-xs text-slate-400">Catálogo oficial de códigos SAP (HFC y FTTH). Compará tu Stock Actual físico contra Ideal y Stock SAP.</p>
+                        <p class="text-xs text-slate-400 mt-0.5">Catálogo oficial de códigos SAP (HFC y FTTH). Compará Stock Actual vs Ideal y Stock SAP.</p>
                     </div>
+                    <button type="button" onclick="toggleCollapsibleCard('card-stock-materiales')" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-bold border border-slate-700 flex items-center gap-1.5 shrink-0" title="Minimizar / Expandir Materiales">
+                        <span class="hidden sm:inline" data-collapse-label>Minimizar</span>
+                        <i class="fa-solid fa-chevron-down collapse-chevron text-xs"></i>
+                    </button>
+                </div>
+
+                <div data-collapse-body class="space-y-4">
                     <div class="flex flex-wrap gap-2">
-                        <button type="button" onclick="openNewSapMaterialModal()" class="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-xl transition-all flex items-center gap-1.5 shadow">
+                        <button type="button" onclick="openNewSapMaterialModal()" class="px-3 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-xl transition-all flex items-center gap-1.5 shadow">
                             <i class="fa-solid fa-plus"></i> Nuevo SAP
                         </button>
-                        <button type="button" onclick="openTraspasoModal()" class="px-3.5 py-2 bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold rounded-xl transition-all flex items-center gap-1.5 shadow">
+                        <button type="button" onclick="openTraspasoModal()" class="px-3 py-2 bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold rounded-xl transition-all flex items-center gap-1.5 shadow">
                             <i class="fa-solid fa-right-left"></i> Traspaso
                         </button>
-                        <button type="button" onclick="openBajaErrorModal()" class="px-3.5 py-2 bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold rounded-xl transition-all flex items-center gap-1.5 shadow">
+                        <button type="button" onclick="openBajaErrorModal()" class="px-3 py-2 bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold rounded-xl transition-all flex items-center gap-1.5 shadow">
                             <i class="fa-solid fa-triangle-exclamation"></i> Baja por Error
                         </button>
                         <button type="button" onclick="exportStockToExcel('download')" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-emerald-300 text-xs font-bold rounded-xl border border-slate-700 transition-all flex items-center gap-1.5">
@@ -382,60 +372,66 @@
                         <button type="button" onclick="exportStockToExcel('mail')" class="px-3 py-2 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded-xl transition-all flex items-center gap-1.5 shadow">
                             <i class="fa-solid fa-envelope"></i> Mail
                         </button>
-                        <button type="button" onclick="openCatalogEditorModal()" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-blue-300 border border-slate-700 text-xs font-bold rounded-xl transition-all flex items-center gap-1.5">
+                        <button type="button" onclick="openCatalogEditorModal()" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-blue-300 border border-slate-700 text-xs font-bold rounded-xl transition-all flex items-center gap-1.5">
                             <i class="fa-solid fa-pen-to-square"></i> Lista SAP
                         </button>
                     </div>
-                </div>
 
-                <!-- Buscador y Filtro por Tecnología -->
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div class="sm:col-span-2 relative">
-                        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
-                        <input type="text" id="stock-search-input" oninput="loadStockUI()" placeholder="Buscar por código SAP (ej: 10100030) o descripción..." class="w-full bg-slate-950 border border-slate-800 focus:border-blue-500 rounded-xl pl-9 pr-4 py-2.5 text-xs text-white outline-none">
+                    <!-- Buscador y Filtro por Tecnología -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div class="sm:col-span-2 relative">
+                            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
+                            <input type="text" id="stock-search-input" oninput="loadStockUI()" placeholder="Buscar por código SAP (ej: 10100030) o descripción..." class="w-full bg-slate-950 border border-slate-800 focus:border-blue-500 rounded-xl pl-9 pr-4 py-2.5 text-xs text-white outline-none">
+                        </div>
+                        <select id="stock-tech-filter" onchange="loadStockUI()" class="bg-slate-950 border border-slate-800 focus:border-blue-500 rounded-xl px-3.5 py-2.5 text-xs text-white outline-none font-semibold">
+                            <option value="ALL">Todas las tecnologías</option>
+                            <option value="FAV">★ Solo Favoritos</option>
+                            <option value="HFC">HFC / Coaxil</option>
+                            <option value="FTTH">FTTH / Fibra Óptica</option>
+                            <option value="LOW">Stock Bajo (&lt; Ideal)</option>
+                            <option value="SAP_DIFF">Con diferencia vs. Stock SAP</option>
+                        </select>
                     </div>
-                    <select id="stock-tech-filter" onchange="loadStockUI()" class="bg-slate-950 border border-slate-800 focus:border-blue-500 rounded-xl px-3.5 py-2.5 text-xs text-white outline-none font-semibold">
-                        <option value="ALL">Todas las tecnologías</option>
-                        <option value="FAV">★ Solo Favoritos</option>
-                        <option value="HFC">HFC / Coaxil</option>
-                        <option value="FTTH">FTTH / Fibra Óptica</option>
-                        <option value="LOW">Stock Bajo (&lt; Ideal)</option>
-                        <option value="SAP_DIFF">Con diferencia vs. Stock SAP</option>
-                    </select>
-                </div>
 
-                <!-- Tabla de Stock -->
-                <div class="overflow-x-auto rounded-xl border border-slate-800 max-h-[540px]">
-                    <table class="w-full text-left text-xs">
-                        <thead class="bg-slate-950 text-slate-400 uppercase text-[11px] border-b border-slate-800 sticky top-0 z-10">
-                            <tr>
-                                <th class="px-3 py-3 text-center w-10" title="Favorito"><i class="fa-solid fa-star text-amber-400"></i></th>
-                                <th class="px-4 py-3">Código SAP</th>
-                                <th class="px-4 py-3">Tec.</th>
-                                <th class="px-4 py-3">Descripción del Material</th>
-                                <th class="px-3 py-3 text-center">Stock Actual</th>
-                                <th class="px-3 py-3 text-center">Stock Ideal</th>
-                                <th class="px-3 py-3 text-center text-cyan-400">Stock SAP</th>
-                                <th class="px-3 py-3 text-center">Dif. SAP</th>
-                            </tr>
-                        </thead>
-                        <tbody id="stock-table-body" class="divide-y divide-slate-800/80"></tbody>
-                    </table>
+                    <!-- Tabla de Stock -->
+                    <div class="overflow-x-auto rounded-xl border border-slate-800 max-h-[540px]">
+                        <table class="w-full text-left text-xs">
+                            <thead class="bg-slate-950 text-slate-400 uppercase text-[11px] border-b border-slate-800 sticky top-0 z-10">
+                                <tr>
+                                    <th class="px-3 py-3 text-center w-10" title="Favorito"><i class="fa-solid fa-star text-amber-400"></i></th>
+                                    <th class="px-4 py-3">Código SAP</th>
+                                    <th class="px-4 py-3">Tec.</th>
+                                    <th class="px-4 py-3">Descripción del Material</th>
+                                    <th class="px-3 py-3 text-center">Stock Actual</th>
+                                    <th class="px-3 py-3 text-center">Stock Ideal</th>
+                                    <th class="px-3 py-3 text-center text-cyan-400">Stock SAP</th>
+                                    <th class="px-3 py-3 text-center">Dif. SAP</th>
+                                </tr>
+                            </thead>
+                            <tbody id="stock-table-body" class="divide-y divide-slate-800/80"></tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
 
             <!-- Equipos Serializados Disponibles en Móvil -->
-            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-3">
-                <div class="flex items-center justify-between">
-                    <div>
+            <div id="card-stock-equipos" class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl space-y-3">
+                <div class="flex items-start sm:items-center justify-between gap-2">
+                    <div class="flex-1 min-w-0">
                         <h3 class="text-sm font-bold text-white flex items-center gap-2">
                             <i class="fa-solid fa-router text-emerald-400"></i> Equipos Serializados en Almacén (Disponibles)
                         </h3>
-                        <p class="text-xs text-slate-400">Módems, ONTs y Decodificadores cargados en el móvil listos para instalar.</p>
+                        <p class="text-xs text-slate-400 mt-0.5">Módems, ONTs y Decodificadores cargados en el móvil listos para instalar.</p>
                     </div>
-                    <span id="available-equip-count" class="px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-400 text-xs font-bold border border-emerald-500/20">0 equipos</span>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <span id="available-equip-count" class="px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-400 text-xs font-bold border border-emerald-500/20">0 equipos</span>
+                        <button type="button" onclick="toggleCollapsibleCard('card-stock-equipos')" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-bold border border-slate-700 flex items-center gap-1.5" title="Minimizar / Expandir Equipos">
+                            <span class="hidden sm:inline" data-collapse-label>Minimizar</span>
+                            <i class="fa-solid fa-chevron-down collapse-chevron text-xs"></i>
+                        </button>
+                    </div>
                 </div>
-                <div class="overflow-x-auto rounded-xl border border-slate-800">
+                <div data-collapse-body class="overflow-x-auto rounded-xl border border-slate-800">
                     <table class="w-full text-left text-xs">
                         <thead class="bg-slate-950 text-slate-400 uppercase text-[11px] border-b border-slate-800">
                             <tr>
@@ -454,121 +450,139 @@
         <!-- ========================================================= -->
         <!-- PESTAÑA 3: REPOSICIÓN (MANUAL + CAPTURA DRIVE MATERIALES/EQ) -->
         <!-- ========================================================= -->
-        <section id="view-repo" class="hidden space-y-5">
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <section id="view-repo" class="hidden space-y-4 sm:space-y-5">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5 items-start">
                 <!-- Ingreso de Materiales Consumibles -->
-                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <div>
+                <div id="card-repo-materiales" class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl space-y-4">
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="flex-1 min-w-0">
                             <h2 class="text-base font-bold text-white flex items-center gap-2">
                                 <i class="fa-solid fa-dolly text-blue-500"></i> Ingreso de Materiales (Pañol)
                             </h2>
-                            <p class="text-xs text-slate-400">Sumá materiales que retirás físicamente del Pañol (manual o subiendo foto de la entrega).</p>
+                            <p class="text-xs text-slate-400 mt-0.5">Sumá materiales retirados del Pañol (manual o subiendo foto de entrega).</p>
                         </div>
-                        <button type="button" onclick="triggerDriveMaterialsScreenshot()" class="px-3.5 py-2 bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold rounded-xl shadow flex items-center gap-1.5 transition-all">
-                            <i class="fa-solid fa-image"></i> Captura Entrega Pañol
+                        <button type="button" onclick="toggleCollapsibleCard('card-repo-materiales')" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-bold border border-slate-700 flex items-center gap-1.5 shrink-0" title="Minimizar / Expandir Materiales">
+                            <span class="hidden sm:inline" data-collapse-label>Minimizar</span>
+                            <i class="fa-solid fa-chevron-down collapse-chevron text-xs"></i>
                         </button>
-                        <input type="file" id="drive-mat-screenshot-input" accept="image/*" multiple class="hidden" onchange="handleDriveMaterialsScreenshotSelected(event)">
                     </div>
 
-                    <div id="drive-mat-processing-banner" class="hidden bg-cyan-950/60 border border-cyan-500/40 rounded-xl p-3 flex items-center gap-2.5 text-xs text-cyan-200">
-                        <i class="fa-solid fa-circle-notch fa-spin text-cyan-400 text-base"></i>
-                        <span>Analizando captura de Entrega Pañol (Materiales y cantidades)...</span>
-                    </div>
+                    <div data-collapse-body class="space-y-4">
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" onclick="triggerDriveMaterialsScreenshot()" class="px-3.5 py-2 bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold rounded-xl shadow flex items-center gap-1.5 transition-all">
+                                <i class="fa-solid fa-image"></i> Captura Entrega Pañol
+                            </button>
+                            <input type="file" id="drive-mat-screenshot-input" accept="image/*" multiple class="hidden" onchange="handleDriveMaterialsScreenshotSelected(event)">
+                        </div>
 
-                    <!-- Filtro Favoritos / Todos + Accesos Rápidos -->
-                    <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-2.5">
-                        <div class="flex flex-wrap items-center justify-between gap-2">
-                            <div class="inline-flex rounded-lg bg-slate-900 p-1 border border-slate-800">
-                                <button type="button" id="repo-filter-fav" onclick="setRepoMaterialFilter('FAV')" class="px-2.5 py-1 rounded-md text-[11px] font-bold text-slate-400 hover:text-white transition-all">
-                                    <i class="fa-solid fa-star text-amber-400 mr-1"></i> Favoritos (<span id="repo-fav-count">0</span>)
-                                </button>
-                                <button type="button" id="repo-filter-all" onclick="setRepoMaterialFilter('ALL')" class="px-2.5 py-1 rounded-md text-[11px] font-bold bg-blue-600/20 text-blue-300 border border-blue-500/40 transition-all">
-                                    Todos (<span id="repo-all-count">0</span>)
+                        <div id="drive-mat-processing-banner" class="hidden bg-cyan-950/60 border border-cyan-500/40 rounded-xl p-3 flex items-center gap-2.5 text-xs text-cyan-200">
+                            <i class="fa-solid fa-circle-notch fa-spin text-cyan-400 text-base"></i>
+                            <span>Analizando captura de Entrega Pañol (Materiales y cantidades)...</span>
+                        </div>
+
+                        <!-- Filtro Favoritos / Todos + Accesos Rápidos -->
+                        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-2.5">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div class="inline-flex rounded-lg bg-slate-900 p-1 border border-slate-800">
+                                    <button type="button" id="repo-filter-fav" onclick="setRepoMaterialFilter('FAV')" class="px-2.5 py-1 rounded-md text-[11px] font-bold text-slate-400 hover:text-white transition-all">
+                                        <i class="fa-solid fa-star text-amber-400 mr-1"></i> Favoritos (<span id="repo-fav-count">0</span>)
+                                    </button>
+                                    <button type="button" id="repo-filter-all" onclick="setRepoMaterialFilter('ALL')" class="px-2.5 py-1 rounded-md text-[11px] font-bold bg-blue-600/20 text-blue-300 border border-blue-500/40 transition-all">
+                                        Todos (<span id="repo-all-count">0</span>)
+                                    </button>
+                                </div>
+                                <button type="button" id="repo-toggle-fav-btn" onclick="toggleFavoriteFromRepoSelect()" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-[11px] font-bold text-amber-400 transition-all" title="Agregar o quitar este material de Favoritos">
+                                    <i class="fa-regular fa-star mr-1"></i> Marcar Favorito
                                 </button>
                             </div>
-                            <button type="button" id="repo-toggle-fav-btn" onclick="toggleFavoriteFromRepoSelect()" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-[11px] font-bold text-amber-400 transition-all" title="Agregar o quitar este material de Favoritos">
-                                <i class="fa-regular fa-star mr-1"></i> Marcar Favorito
+                            <div id="repo-fav-chips" class="flex flex-wrap gap-1.5"></div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                            <select id="repo-mat-select" onchange="updateRepoSelectFavoriteButton()" class="sm:col-span-7 bg-slate-950 border border-slate-800 focus:border-blue-500 rounded-xl px-3 py-2.5 text-xs text-white outline-none"></select>
+                            <input type="number" id="repo-mat-qty" min="1" value="1" class="sm:col-span-2 bg-slate-950 border border-slate-800 focus:border-blue-500 rounded-xl px-2 py-2.5 text-xs text-white text-center font-bold outline-none">
+                            <button type="button" onclick="addMaterialToRepoQueue()" class="sm:col-span-3 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded-xl py-2.5 transition-all">
+                                + Agregar
                             </button>
                         </div>
-                        <div id="repo-fav-chips" class="flex flex-wrap gap-1.5"></div>
-                    </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
-                        <select id="repo-mat-select" onchange="updateRepoSelectFavoriteButton()" class="sm:col-span-7 bg-slate-950 border border-slate-800 focus:border-blue-500 rounded-xl px-3 py-2.5 text-xs text-white outline-none"></select>
-                        <input type="number" id="repo-mat-qty" min="1" value="1" class="sm:col-span-2 bg-slate-950 border border-slate-800 focus:border-blue-500 rounded-xl px-2 py-2.5 text-xs text-white text-center font-bold outline-none">
-                        <button type="button" onclick="addMaterialToRepoQueue()" class="sm:col-span-3 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded-xl py-2.5 transition-all">
-                            + Agregar
-                        </button>
-                    </div>
+                        <!-- Cola de Reposición Actual -->
+                        <div id="repo-queue-list" class="space-y-2 max-h-60 overflow-y-auto bg-slate-950 p-3 rounded-xl border border-slate-800 min-h-[120px]">
+                            <p class="text-xs text-slate-500 text-center py-8">Agregá materiales arriba para registrar una reposición.</p>
+                        </div>
 
-                    <!-- Cola de Reposición Actual -->
-                    <div id="repo-queue-list" class="space-y-2 max-h-60 overflow-y-auto bg-slate-950 p-3 rounded-xl border border-slate-800 min-h-[120px]">
-                        <p class="text-xs text-slate-500 text-center py-8">Agregá materiales arriba para registrar una reposición.</p>
-                    </div>
-
-                    <div class="flex flex-wrap justify-between gap-2 pt-2">
-                        <button type="button" onclick="loadSuggestedRepoToQueue()" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-amber-400 text-xs font-bold rounded-xl border border-slate-700">
-                            <i class="fa-solid fa-wand-magic-sparkles mr-1"></i> Faltantes (Bobinas/Ideales)
-                        </button>
-                        <div class="flex gap-2">
-                            <button type="button" onclick="clearRepoQueue()" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold rounded-xl">Limpiar</button>
-                            <button type="button" onclick="confirmMaterialReposicion()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-xl shadow">
-                                <i class="fa-solid fa-check mr-1"></i> Confirmar Ingreso
+                        <div class="flex flex-wrap justify-between gap-2 pt-2">
+                            <button type="button" onclick="loadSuggestedRepoToQueue()" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-amber-400 text-xs font-bold rounded-xl border border-slate-700">
+                                <i class="fa-solid fa-wand-magic-sparkles mr-1"></i> Faltantes (Bobinas/Ideales)
                             </button>
+                            <div class="flex gap-2">
+                                <button type="button" onclick="clearRepoQueue()" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold rounded-xl">Limpiar</button>
+                                <button type="button" onclick="confirmMaterialReposicion()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-xl shadow">
+                                    <i class="fa-solid fa-check mr-1"></i> Confirmar Ingreso
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </div>
 
                 <!-- Ingreso de Equipos Serializados (Escáner Cámara / Captura Drive / Carga Masiva) -->
-                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <div>
+                <div id="card-repo-equipos" class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl space-y-4">
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="flex-1 min-w-0">
                             <h2 class="text-base font-bold text-white flex items-center gap-2">
                                 <i class="fa-solid fa-barcode text-emerald-400"></i> Ingreso de Equipos Serializados
                             </h2>
-                            <p class="text-xs text-slate-400">Escaneá etiquetas, subí captura del Drive de Equipos (HDE) o pegá series.</p>
+                            <p class="text-xs text-slate-400 mt-0.5">Escaneá etiquetas, subí captura del Drive de Equipos (HDE) o pegá series.</p>
                         </div>
-                        <button type="button" onclick="triggerDriveEquipmentsScreenshot()" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-xl shadow flex items-center gap-1.5 transition-all">
-                            <i class="fa-solid fa-image"></i> Captura Drive Equipos (HDE)
-                        </button>
-                        <input type="file" id="drive-eq-screenshot-input" accept="image/*" multiple class="hidden" onchange="handleDriveEquipmentsScreenshotSelected(event)">
-                    </div>
-
-                    <div id="drive-eq-processing-banner" class="hidden bg-emerald-950/60 border border-emerald-500/40 rounded-xl p-3 flex items-center gap-2.5 text-xs text-emerald-200">
-                        <i class="fa-solid fa-circle-notch fa-spin text-emerald-400 text-base"></i>
-                        <span>Analizando captura del Drive de Equipos (Series / MACs y Modelos)...</span>
-                    </div>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
-                        <div class="sm:col-span-6 relative flex items-center">
-                            <input type="text" id="repo-equip-serial" placeholder="Serie / MAC..." class="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl pl-3 pr-10 py-2.5 text-xs font-mono uppercase text-white outline-none">
-                            <button type="button" onclick="startEquipBarcodeScanner()" title="Escanear código de barras con cámara" class="absolute right-1.5 p-1.5 bg-emerald-600/20 hover:bg-emerald-600/40 text-emerald-400 rounded-lg transition-all">
-                                <i class="fa-solid fa-barcode text-sm"></i>
-                            </button>
-                        </div>
-                        <select id="repo-equip-model" class="sm:col-span-3 bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-2.5 text-xs text-white font-semibold outline-none">
-                            <option value="Módem 3.0">Módem 3.0</option>
-                            <option value="Módem 3.1">Módem 3.1</option>
-                            <option value="ONT">ONT</option>
-                            <option value="FLOW ANDROID">FLOW ANDROID</option>
-                            <option value="FLOW BOX">FLOW BOX</option>
-                            <option value="DECO HD">DECO HD</option>
-                            <option value="DECO DCT700">DECO DCT700</option>
-                            <option value="Extensor">Extensor</option>
-                        </select>
-                        <button type="button" onclick="addSingleEquipmentRepo()" class="sm:col-span-3 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-xl py-2.5 transition-all">
-                            + Ingresar
+                        <button type="button" onclick="toggleCollapsibleCard('card-repo-equipos')" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-bold border border-slate-700 flex items-center gap-1.5 shrink-0" title="Minimizar / Expandir Equipos">
+                            <span class="hidden sm:inline" data-collapse-label>Minimizar</span>
+                            <i class="fa-solid fa-chevron-down collapse-chevron text-xs"></i>
                         </button>
                     </div>
 
-                    <div class="space-y-2 pt-2 border-t border-slate-800">
-                        <label class="text-xs font-semibold text-slate-400">Carga masiva (una Serie/MAC por línea):</label>
-                        <textarea id="repo-equip-bulk" rows="4" placeholder="Pegá aquí el listado de series o MACs..." class="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl p-3 text-xs font-mono text-white uppercase outline-none"></textarea>
-                        <div class="flex justify-end">
-                            <button type="button" onclick="addBulkEquipmentRepo()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-slate-700 text-xs font-bold rounded-xl">
-                                <i class="fa-solid fa-list-check mr-1"></i> Procesar Listado Masivo
+                    <div data-collapse-body class="space-y-4">
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" onclick="triggerDriveEquipmentsScreenshot()" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-xl shadow flex items-center gap-1.5 transition-all">
+                                <i class="fa-solid fa-image"></i> Captura Drive Equipos (HDE)
                             </button>
+                            <input type="file" id="drive-eq-screenshot-input" accept="image/*" multiple class="hidden" onchange="handleDriveEquipmentsScreenshotSelected(event)">
+                        </div>
+
+                        <div id="drive-eq-processing-banner" class="hidden bg-emerald-950/60 border border-emerald-500/40 rounded-xl p-3 flex items-center gap-2.5 text-xs text-emerald-200">
+                            <i class="fa-solid fa-circle-notch fa-spin text-emerald-400 text-base"></i>
+                            <span>Analizando captura del Drive de Equipos (Series / MACs y Modelos)...</span>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                            <div class="sm:col-span-6 relative flex items-center">
+                                <input type="text" id="repo-equip-serial" placeholder="Serie / MAC..." class="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl pl-3 pr-10 py-2.5 text-xs font-mono uppercase text-white outline-none">
+                                <button type="button" onclick="startEquipBarcodeScanner()" title="Escanear código de barras con cámara" class="absolute right-1.5 p-1.5 bg-emerald-600/20 hover:bg-emerald-600/40 text-emerald-400 rounded-lg transition-all">
+                                    <i class="fa-solid fa-barcode text-sm"></i>
+                                </button>
+                            </div>
+                            <select id="repo-equip-model" class="sm:col-span-3 bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-2.5 text-xs text-white font-semibold outline-none">
+                                <option value="Módem 3.0">Módem 3.0</option>
+                                <option value="Módem 3.1">Módem 3.1</option>
+                                <option value="ONT">ONT</option>
+                                <option value="FLOW ANDROID">FLOW ANDROID</option>
+                                <option value="FLOW BOX">FLOW BOX</option>
+                                <option value="DECO HD">DECO HD</option>
+                                <option value="DECO DCT700">DECO DCT700</option>
+                                <option value="Extensor">Extensor</option>
+                            </select>
+                            <button type="button" onclick="addSingleEquipmentRepo()" class="sm:col-span-3 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-xl py-2.5 transition-all">
+                                + Ingresar
+                            </button>
+                        </div>
+
+                        <div class="space-y-2 pt-2 border-t border-slate-800">
+                            <label class="text-xs font-semibold text-slate-400">Carga masiva (una Serie/MAC por línea):</label>
+                            <textarea id="repo-equip-bulk" rows="4" placeholder="Pegá aquí el listado de series o MACs..." class="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl p-3 text-xs font-mono text-white uppercase outline-none"></textarea>
+                            <div class="flex justify-end">
+                                <button type="button" onclick="addBulkEquipmentRepo()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-slate-700 text-xs font-bold rounded-xl">
+                                    <i class="fa-solid fa-list-check mr-1"></i> Procesar Listado Masivo
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -579,7 +593,7 @@
         <!-- PESTAÑA 4: INFORMACIÓN (HISTORIAL, RECUPERADOS, REPORTE SAP) -->
         <!-- ========================================================= -->
         <section id="view-historial" class="hidden space-y-5">
-            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl space-y-4">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
                         <h2 class="text-base font-bold text-white flex items-center gap-2">
@@ -629,11 +643,17 @@
 
                 <!-- 4.1 MOVIMIENTOS -->
                 <div id="hist-subview-movimientos" class="space-y-3">
-                    <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-3">
-                        <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div id="card-hist-prod" class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 sm:p-4 space-y-3">
+                        <div class="flex items-center justify-between gap-2">
                             <span class="text-xs font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
-                                <i class="fa-solid fa-clipboard-check"></i> Resumen de Producción (Órdenes Realizadas)
+                                <i class="fa-solid fa-clipboard-check"></i> Resumen de Producción
                             </span>
+                            <button type="button" onclick="toggleCollapsibleCard('card-hist-prod')" class="px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-400 text-[10px] font-bold border border-slate-800 flex items-center gap-1">
+                                <span data-collapse-label>Minimizar</span>
+                                <i class="fa-solid fa-chevron-down collapse-chevron"></i>
+                            </button>
+                        </div>
+                        <div data-collapse-body class="space-y-2">
                             <div class="flex flex-wrap items-center gap-2 text-xs">
                                 <span class="px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 font-bold">
                                     Hoy: <span id="hist-prod-day">0</span> OTs
@@ -645,8 +665,8 @@
                                     Mes: <span id="hist-prod-month">0</span> OTs
                                 </span>
                             </div>
+                            <div id="hist-prod-daily-list" class="flex flex-wrap gap-1.5 text-[11px]"></div>
                         </div>
-                        <div id="hist-prod-daily-list" class="flex flex-wrap gap-1.5 text-[11px]"></div>
                     </div>
 
                     <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-950 p-3 rounded-xl border border-slate-800">
@@ -909,68 +929,83 @@
 
                     <!-- BLOQUE B: PEDIDO HERRAMIENTAS Y EPP CON GESTIÓN DIRECTA DEL SUPERVISOR -->
                     <div id="pedido-subbox-herramientas" class="space-y-4 hidden">
-                        <div class="bg-slate-950 border border-amber-500/30 rounded-xl p-4 space-y-3">
-                            <div class="flex flex-wrap items-center justify-between gap-2">
-                                <div>
+                        <div id="card-epp-form" class="bg-slate-950 border border-amber-500/30 rounded-xl p-3.5 sm:p-4 space-y-3">
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="flex-1 min-w-0">
                                     <h3 class="text-xs font-bold text-amber-300 flex items-center gap-1.5">
-                                        <i class="fa-solid fa-helmet-safety"></i> Solicitud de Herramientas y EPP (Cambio o Faltante)
+                                        <i class="fa-solid fa-helmet-safety"></i> Nueva Solicitud de Herramientas y EPP
                                     </h3>
-                                    <p class="text-[11px] text-slate-400 mt-0.5">Enviá la solicitud a tu Supervisor asignado; él la aprueba, la envía directo a Nacho (Depósito) y te devuelve el Código de Gestión.</p>
+                                    <p class="text-[11px] text-slate-400 mt-0.5">Enviá la solicitud a tu Supervisor asignado para su aprobación y envío a Nacho.</p>
                                 </div>
-                                <div class="flex items-center gap-2">
+                                <button type="button" onclick="toggleCollapsibleCard('card-epp-form')" class="px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 text-[10px] font-bold border border-slate-800 flex items-center gap-1 shrink-0">
+                                    <span data-collapse-label>Minimizar</span>
+                                    <i class="fa-solid fa-chevron-down collapse-chevron"></i>
+                                </button>
+                            </div>
+
+                            <div data-collapse-body class="space-y-3">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
                                     <span class="px-2.5 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-[11px] font-bold">
                                         Completadas: <strong id="epp-completed-counter">0</strong>
                                     </span>
                                     <button type="button" onclick="openToolsCatalogEditorModal()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 text-[11px] font-bold rounded-lg flex items-center gap-1.5">
-                                        <i class="fa-solid fa-pen-to-square"></i> Lista SAP (61)
+                                        <i class="fa-solid fa-pen-to-square"></i> Lista SAP
+                                    </button>
+                                </div>
+
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                                    <div>
+                                        <label class="block text-[11px] font-bold text-slate-300 mb-1">1. Supervisor Asignado (Obligatorio):</label>
+                                        <select id="epp-supervisor-select" class="w-full bg-slate-900 border border-slate-700 focus:border-amber-500 rounded-xl px-3 py-2 text-xs font-bold text-white outline-none">
+                                            <option value="U599643">Gustavo Quiroga (Legajo U599643)</option>
+                                            <option value="U610330">Emiliano Alvarez (Legajo U610330)</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-[11px] font-bold text-slate-300 mb-1">2. Motivo de Solicitud:</label>
+                                        <select id="epp-motivo-select" class="w-full bg-slate-900 border border-slate-700 focus:border-amber-500 rounded-xl px-3 py-2 text-xs font-bold text-white outline-none">
+                                            <option value="CAMBIO">CAMBIO (Por rotura / desgaste)</option>
+                                            <option value="FALTANTE">FALTANTE (Extravío / dotación)</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 pt-1">
+                                    <select id="epp-item-select" class="sm:col-span-6 bg-slate-900 border border-slate-700 focus:border-amber-500 rounded-xl px-3 py-2 text-xs text-white outline-none"></select>
+                                    <input type="number" id="epp-item-qty" min="1" value="1" class="sm:col-span-2 bg-slate-900 border border-slate-700 focus:border-amber-500 rounded-xl px-2 py-2 text-xs font-bold text-white text-center outline-none">
+                                    <input type="text" id="epp-item-obs" placeholder="Obs. (ej: Talle / roto)" class="sm:col-span-4 bg-slate-900 border border-slate-700 focus:border-amber-500 rounded-xl px-3 py-2 text-xs text-white outline-none">
+                                </div>
+                                <div class="flex justify-end">
+                                    <button type="button" onclick="addItemToEppDraftQueue()" class="px-3.5 py-2 bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold rounded-xl shadow flex items-center gap-1.5">
+                                        <i class="fa-solid fa-plus"></i> Agregar al Pedido EPP/Herramientas
+                                    </button>
+                                </div>
+
+                                <div id="epp-draft-list" class="space-y-1.5"></div>
+
+                                <div class="flex flex-wrap justify-end gap-2 pt-2 border-t border-slate-800">
+                                    <button type="button" onclick="clearEppDraftQueue()" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold rounded-xl">Limpiar</button>
+                                    <button type="button" onclick="createEppAuthorizationRequest()" class="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded-xl shadow flex items-center gap-1.5">
+                                        <i class="fa-solid fa-paper-plane"></i> Enviar Solicitud a mi Supervisor
                                     </button>
                                 </div>
                             </div>
-
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                                <div>
-                                    <label class="block text-[11px] font-bold text-slate-300 mb-1">1. Supervisor Asignado (Obligatorio):</label>
-                                    <select id="epp-supervisor-select" class="w-full bg-slate-900 border border-slate-700 focus:border-amber-500 rounded-xl px-3 py-2 text-xs font-bold text-white outline-none">
-                                        <option value="U599643">Gustavo Quiroga (Legajo U599643)</option>
-                                        <option value="U610330">Emiliano Alvarez (Legajo U610330)</option>
-                                    </select>
-                                </div>
-                                <div>
-                                    <label class="block text-[11px] font-bold text-slate-300 mb-1">2. Motivo de Solicitud:</label>
-                                    <select id="epp-motivo-select" class="w-full bg-slate-900 border border-slate-700 focus:border-amber-500 rounded-xl px-3 py-2 text-xs font-bold text-white outline-none">
-                                        <option value="CAMBIO">CAMBIO (Por rotura / desgaste)</option>
-                                        <option value="FALTANTE">FALTANTE (Extravío / dotación)</option>
-                                    </select>
-                                </div>
-                            </div>
-
-                            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 pt-1">
-                                <select id="epp-item-select" class="sm:col-span-6 bg-slate-900 border border-slate-700 focus:border-amber-500 rounded-xl px-3 py-2 text-xs text-white outline-none"></select>
-                                <input type="number" id="epp-item-qty" min="1" value="1" class="sm:col-span-2 bg-slate-900 border border-slate-700 focus:border-amber-500 rounded-xl px-2 py-2 text-xs font-bold text-white text-center outline-none">
-                                <input type="text" id="epp-item-obs" placeholder="Obs. (ej: Talle / roto)" class="sm:col-span-4 bg-slate-900 border border-slate-700 focus:border-amber-500 rounded-xl px-3 py-2 text-xs text-white outline-none">
-                            </div>
-                            <div class="flex justify-end">
-                                <button type="button" onclick="addItemToEppDraftQueue()" class="px-3.5 py-2 bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold rounded-xl shadow flex items-center gap-1.5">
-                                    <i class="fa-solid fa-plus"></i> Agregar al Pedido EPP/Herramientas
-                                </button>
-                            </div>
-
-                            <div id="epp-draft-list" class="space-y-1.5"></div>
-
-                            <div class="flex flex-wrap justify-end gap-2 pt-2 border-t border-slate-800">
-                                <button type="button" onclick="clearEppDraftQueue()" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold rounded-xl">Limpiar</button>
-                                <button type="button" onclick="createEppAuthorizationRequest()" class="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded-xl shadow flex items-center gap-1.5">
-                                    <i class="fa-solid fa-paper-plane"></i> Enviar Solicitud a mi Supervisor
-                                </button>
-                            </div>
                         </div>
 
-                        <div class="space-y-2">
-                            <div class="flex items-center justify-between">
-                                <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">Historial y Seguimiento de Solicitudes EPP / Herramientas</h4>
-                                <span id="epp-completed-summary-badge" class="text-[11px] text-emerald-400 font-bold">0 Solicitudes Completadas</span>
+                        <div id="card-epp-history" class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 sm:p-4 space-y-2">
+                            <div class="flex items-center justify-between gap-2">
+                                <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">Historial EPP / Herramientas</h4>
+                                <div class="flex items-center gap-2">
+                                    <span id="epp-completed-summary-badge" class="text-[11px] text-emerald-400 font-bold">0 Completadas</span>
+                                    <button type="button" onclick="toggleCollapsibleCard('card-epp-history')" class="px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 text-[10px] font-bold border border-slate-800 flex items-center gap-1">
+                                        <span data-collapse-label>Minimizar</span>
+                                        <i class="fa-solid fa-chevron-down collapse-chevron"></i>
+                                    </button>
+                                </div>
                             </div>
-                            <div id="epp-requests-container" class="space-y-3"></div>
+                            <div data-collapse-body>
+                                <div id="epp-requests-container" class="space-y-3 pt-1"></div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -1936,583 +1971,41 @@
         })();
 
         // =========================================================
-        // 0. CONTROL DE LICENCIAS POR LEGAJO + ALMACÉN + PATENTE
+        // 4. NAVEGACIÓN PRINCIPAL, PANELES PLEGABLES Y ALMACÉN
         // =========================================================
-        const APP_MASTER_KEY = '13045130';
-        const APP_MASTER_KEYS = ['13045130', 'LEITOAS34696094'];
-        const SUPERVISOR_DIRECT_KEYS = {
-            'QUIROGA599643': { legajo: 'U599643', almacen: 'S901', name: 'Gustavo Quiroga' }
-        };
-        const SUPERVISOR_TEST_ALMACENES = new Set(['S901', 'S902', 'S903', 'S904', 'S905']);
-        const LICENSE_STORAGE_FLAG = 'championsdata_license_profile_v4';
-        const DEVICE_ID_STORAGE_KEY = 'championsdata_device_id_v1';
-        let activeLicenseProfile = null;
-// ... existing code ... -->
-        function updateRoleActionButtonsVisibility() {
-            const adminBtn = document.getElementById('nav-btn-admin-gen');
-            const superBtn = document.getElementById('nav-btn-super-auth');
-            const superPanelBtn = document.getElementById('nav-btn-super-panel');
-            const legajo = activeLicenseProfile ? String(activeLicenseProfile.legajo || '').trim().toUpperCase() : '';
-            const almacen = activeLicenseProfile ? String(activeLicenseProfile.almacen || '').trim().toUpperCase() : '';
-            const isMaster = !!(activeLicenseProfile && activeLicenseProfile.isMaster);
-            const isSupervisorUser = !isMaster && (
-                !!AUTHORIZED_EPP_SUPERVISORS[legajo] ||
-                !!activeLicenseProfile?.isDirectSupervisor ||
-                SUPERVISOR_TEST_ALMACENES.has(almacen)
-            );
+        const COLLAPSED_CARDS_STORAGE_KEY = 'tecostock_collapsed_cards_v1';
 
-            // El botón "Habilitar Equipo" queda solo para tu perfil Administrador
-            if (adminBtn) adminBtn.classList.toggle('hidden', !isMaster);
+        function applyCardCollapseState(cardId, isCollapsed) {
+            const card = document.getElementById(cardId);
+            if (!card) return;
+            const body = card.querySelector('[data-collapse-body]');
+            const label = card.querySelector('[data-collapse-label]');
+            card.classList.toggle('is-collapsed', isCollapsed);
+            if (body) body.classList.toggle('hidden', isCollapsed);
+            if (label) label.textContent = isCollapsed ? 'Expandir' : 'Minimizar';
+        }
 
-            // El Panel Supervisor y Autorizar EPP quedan EXCLUSIVOS para los 5 perfiles de Supervisores
-            if (superBtn) superBtn.classList.toggle('hidden', !isSupervisorUser);
-            if (superPanelBtn) superPanelBtn.classList.toggle('hidden', !isSupervisorUser);
+        function toggleCollapsibleCard(cardId) {
+            const card = document.getElementById(cardId);
+            if (!card) return;
+            const willCollapse = !card.classList.contains('is-collapsed');
+            applyCardCollapseState(cardId, willCollapse);
+            try {
+                const state = JSON.parse(localStorage.getItem(COLLAPSED_CARDS_STORAGE_KEY) || '{}');
+                state[cardId] = willCollapse;
+                localStorage.setItem(COLLAPSED_CARDS_STORAGE_KEY, JSON.stringify(state));
+            } catch (e) {}
+        }
 
-            // Si es uno de los 5 Supervisores, activar su pantalla principal exclusiva
-            const superHome = document.getElementById('view-supervisor-home');
-            const techMain = document.getElementById('main-tech-workspace');
-            const techNavTabs = ['nav-btn-cargar', 'nav-btn-stock', 'nav-btn-repo', 'nav-btn-historial'];
-            if (isSupervisorUser) {
-                supervisorTechPreviewOpen = false;
-                const supInfo = AUTHORIZED_EPP_SUPERVISORS[legajo];
-                const titleEl = document.getElementById('super-home-welcome-title');
-                if (titleEl) {
-                    const displayName = supInfo ? `${supInfo.name} (${supInfo.legajo})` : `Supervisor (${legajo} • ${almacen})`;
-                    titleEl.textContent = `Bienvenido, ${displayName}`;
-                }
-                if (superHome) superHome.classList.remove('hidden');
-                if (techMain) techMain.classList.add('hidden');
-                techNavTabs.forEach(id => {
-                    const el = document.getElementById(id);
-                    if (el) el.classList.add('hidden');
+        function restoreAllCollapsibleCardsState() {
+            try {
+                const state = JSON.parse(localStorage.getItem(COLLAPSED_CARDS_STORAGE_KEY) || '{}');
+                Object.keys(state).forEach(cardId => {
+                    applyCardCollapseState(cardId, !!state[cardId]);
                 });
-            } else {
-                if (superHome) superHome.classList.add('hidden');
-                if (techMain) techMain.classList.remove('hidden');
-                techNavTabs.forEach(id => {
-                    const el = document.getElementById(id);
-                    if (el) el.classList.remove('hidden');
-                });
-            }
-            renderSupervisorEppApprovalsTable();
+            } catch (e) {}
         }
 
-        // =========================================================
-        // 1. AUTENTICACIÓN, DEVICE ID Y CÓDIGOS DE ACTIVACIÓN
-        // =========================================================
-        const CENTER_RB68_ALMACENES = {
-            'S001': 'AF647RB', 'S002': 'AC526UF', 'S003': 'AC526UI', 'S004': 'AC486EQ',
-            'S005': 'AC447IV', 'S006': 'AB273SI', 'S007': 'AB241GG', 'S008': 'AB186FX',
-            'S009': 'OVS362',  'S010': 'OTV177',  'S011': 'NUV381',  'S012': 'NTH362',
-            'S013': 'NSJ529',  'S014': 'AC526UL', 'S015': 'JLS711',  'S016': 'HRD293',
-            'S017': 'IYG815',  'S018': 'HTE724',  'S019': 'HTE709',  'S020': 'HTE706',
-            'S021': 'HTA374',  'S022': 'HTA370',  'S023': 'HSW369',  'S024': 'AH940UC',
-            'S025': 'AH919UB', 'S026': 'AF658WX', 'S027': 'AF210IF', 'S028': 'AC447JJ',
-            'S029': 'AB241EJ', 'S030': 'AB186FE', 'S031': 'PPP959',  'S032': 'MJH979',
-            'S033': 'NTW694',  'S034': 'NTW689',  'S035': 'NTI955',  'S036': 'NRH788',
-            'S037': 'NRO493',  'S038': 'NRO492',  'S039': 'NRO490',  'S040': 'KTK042',
-            'S041': 'KVK979',
-            'S901': 'TEST901', 'S902': 'TEST902', 'S903': 'TEST903', 'S904': 'TEST904', 'S905': 'TEST905'
-        };
-
-        const AUTHORIZED_EPP_SUPERVISORS = {
-            'U599643': { legajo: 'U599643', name: 'Gustavo Quiroga', email: 'gustavo.quiroga@telecom.com.ar' },
-            'U610330': { legajo: 'U610330', name: 'Emiliano Alvarez', email: 'emiliano.alvarez@telecom.com.ar' }
-        };
-
-        function getOrCreateDeviceId() {
-            let id = localStorage.getItem(DEVICE_ID_STORAGE_KEY);
-            if (!id || id.length < 4) {
-                const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-                id = '';
-                for (let i = 0; i < 4; i++) id += chars[Math.floor(Math.random() * chars.length)];
-                localStorage.setItem(DEVICE_ID_STORAGE_KEY, id);
-            }
-            return id;
-        }
-
-        function computeDeviceActivationCode(legajo, deviceId) {
-            const cleanLeg = String(legajo || '').trim().toUpperCase();
-            const cleanDev = String(deviceId || '').replace(/[^A-Z0-9]/gi, '').toUpperCase();
-            if (!cleanLeg || !cleanDev) return '------';
-            const seed = `TECOSTOCK-AS-RB68::${cleanLeg}::${cleanDev}::LEITO`;
-            let h1 = 0x811c9dc5;
-            let h2 = 0x1b873593;
-            for (let i = 0; i < seed.length; i++) {
-                const c = seed.charCodeAt(i);
-                h1 ^= c;
-                h1 = Math.imul(h1, 0x01000193);
-                h2 ^= (c + i * 17);
-                h2 = Math.imul(h2, 0x85ebca6b);
-            }
-            const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-            let code = '';
-            let mix = (h1 >>> 0) ^ (h2 >>> 0);
-            for (let i = 0; i < 6; i++) {
-                code += alphabet[mix % alphabet.length];
-                mix = Math.floor(mix / alphabet.length) ^ ((h1 >>> (i * 3)) + (h2 >>> (i * 2)));
-                mix = Math.abs(mix) + 7919;
-            }
-            return code;
-        }
-
-        function requestDeviceActivationWhatsApp() {
-            const legajo = (document.getElementById('license-legajo-input')?.value || '').trim().toUpperCase();
-            const almacen = (document.getElementById('license-almacen-input')?.value || '').trim().toUpperCase();
-            const devId = getOrCreateDeviceId();
-            const msg = `Hola Leito! Solicito código de activación para TecoStock AS:\n• Legajo: ${legajo || '(completar)'}\n• Almacén: ${almacen || '(completar)'}\n• ID Equipo: #${devId}`;
-            window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
-        }
-
-        function validateAndUnlockApp() {
-            const legajoInput = (document.getElementById('license-legajo-input')?.value || '').trim().toUpperCase();
-            const almacenInput = (document.getElementById('license-almacen-input')?.value || '').trim().toUpperCase();
-            const keyInput = (document.getElementById('license-key-input')?.value || '').trim().toUpperCase();
-            const actInput = (document.getElementById('license-activation-input')?.value || '').trim().toUpperCase();
-            const errEl = document.getElementById('license-error-msg');
-            const devId = getOrCreateDeviceId();
-
-            // 1. Acceso Master / Administrador (Leito)
-            if (APP_MASTER_KEYS.includes(keyInput) || APP_MASTER_KEYS.includes(actInput)) {
-                const finalAlm = almacenInput || 'S036';
-                const finalLeg = legajoInput || 'ADMIN';
-                activeLicenseProfile = {
-                    legajo: finalLeg,
-                    almacen: finalAlm,
-                    patente: CENTER_RB68_ALMACENES[finalAlm] || 'NRH788',
-                    deviceId: devId,
-                    isMaster: true
-                };
-                localStorage.setItem(LICENSE_STORAGE_FLAG, JSON.stringify(activeLicenseProfile));
-                if (errEl) errEl.classList.add('hidden');
-                applyUnlockedSession();
-                return;
-            }
-
-            // 2. Acceso Directo para Supervisor autorizado (ej: QUIROGA599643)
-            if (SUPERVISOR_DIRECT_KEYS[keyInput]) {
-                const supCfg = SUPERVISOR_DIRECT_KEYS[keyInput];
-                activeLicenseProfile = {
-                    legajo: legajoInput || supCfg.legajo,
-                    almacen: almacenInput || supCfg.almacen,
-                    patente: 'SUPERVISOR',
-                    deviceId: devId,
-                    isMaster: false,
-                    isDirectSupervisor: true
-                };
-                localStorage.setItem(LICENSE_STORAGE_FLAG, JSON.stringify(activeLicenseProfile));
-                if (errEl) errEl.classList.add('hidden');
-                applyUnlockedSession();
-                return;
-            }
-
-            // 3. Acceso estándar de Técnico o Supervisor con Legajo + Almacén + Patente + Código Equipo
-            const expectedPatente = CENTER_RB68_ALMACENES[almacenInput];
-            const expectedCode = computeDeviceActivationCode(legajoInput, devId);
-            if (legajoInput && expectedPatente && keyInput === expectedPatente && actInput === expectedCode) {
-                activeLicenseProfile = {
-                    legajo: legajoInput,
-                    almacen: almacenInput,
-                    patente: expectedPatente,
-                    deviceId: devId,
-                    isMaster: false
-                };
-                localStorage.setItem(LICENSE_STORAGE_FLAG, JSON.stringify(activeLicenseProfile));
-                if (errEl) errEl.classList.add('hidden');
-                applyUnlockedSession();
-                return;
-            }
-
-            if (errEl) errEl.classList.remove('hidden');
-            showToast('Verificá Legajo, Almacén, Patente y Código de Activación.', 'error');
-        }
-
-        function applyUnlockedSession() {
-            const modal = document.getElementById('welcome-champion-modal');
-            if (modal) modal.classList.add('hidden');
-            if (activeLicenseProfile) {
-                currentAlmacen = activeLicenseProfile.almacen || 'S036';
-                localStorage.setItem('tecostock_almacen_code', currentAlmacen);
-                updateAlmacenLabels();
-                const badge = document.getElementById('footer-license-badge');
-                if (badge) {
-                    badge.textContent = ` • ${activeLicenseProfile.legajo} (${currentAlmacen}) #${activeLicenseProfile.deviceId || getOrCreateDeviceId()}`;
-                }
-            }
-            updateRoleActionButtonsVisibility();
-            loadAllViews();
-        }
-
-        function openAdminActivationModal() {
-            const modal = document.getElementById('admin-activation-modal');
-            if (modal) modal.classList.remove('hidden');
-            updateAdminGeneratedCode();
-        }
-
-        function updateAdminGeneratedCode() {
-            const leg = (document.getElementById('admin-gen-legajo')?.value || '').trim().toUpperCase();
-            const dev = (document.getElementById('admin-gen-device')?.value || '').replace('#', '').trim().toUpperCase();
-            const out = document.getElementById('admin-gen-output-code');
-            const info = document.getElementById('admin-gen-tech-info');
-            if (!out) return;
-            if (!leg || dev.length < 4) {
-                out.textContent = '------';
-                if (info) info.textContent = 'Ingresá el Legajo y el ID de Equipo que te pasó el compañero.';
-                return;
-            }
-            const code = computeDeviceActivationCode(leg, dev);
-            out.textContent = code;
-            if (info) info.textContent = `Activación lista para Legajo ${leg} en equipo #${dev}`;
-        }
-
-        function copyAdminGeneratedCode() {
-            const code = document.getElementById('admin-gen-output-code')?.textContent || '';
-            if (!code || code === '------') return;
-            copyTextSafe(code);
-            showToast(`Código ${code} copiado al portapapeles.`, 'success');
-        }
-
-        function sendAdminGeneratedCodeWhatsApp() {
-            const leg = (document.getElementById('admin-gen-legajo')?.value || '').trim().toUpperCase();
-            const dev = (document.getElementById('admin-gen-device')?.value || '').replace('#', '').trim().toUpperCase();
-            const code = document.getElementById('admin-gen-output-code')?.textContent || '';
-            if (!code || code === '------') return;
-            const msg = `✅ *TecoStock AS - Equipo Habilitado*\n• Legajo: *${leg}*\n• ID Equipo: *#${dev}*\n• Código de Activación: *${code}*\n\nIngresalo junto con tu Almacén S4 y Patente.`;
-            window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
-        }
-
-        // =========================================================
-        // 2. BASE DE DATOS INDEXEDDB Y CATÁLOGO OFICIAL SAP
-        // =========================================================
-        const DB_NAME = 'TecoStockAS_DB_v1';
-        const DB_VERSION = 1;
-        let db = null;
-        let currentAlmacen = localStorage.getItem('tecostock_almacen_code') || 'NNN';
-
-        const OFFICIAL_SAP_CATALOG = [
-            { sap: '10100030', desc: 'CABLE RG-6 CON PORT NEGRO x 305', tech: 'HFC' },
-            { sap: '10100033', desc: 'CABLE RG-6 SIN PORT BLANCO x 153', tech: 'HFC' },
-            { sap: '10410021', desc: 'CABLE UTP EXT. BLANCO x 305', tech: 'HFC' },
-            { sap: '0500035',  desc: 'CONEC.F D/COMP. RG-6 x 50', tech: 'HFC' },
-            { sap: '50500115', desc: 'ACOPLE 6 DB', tech: 'HFC' },
-            { sap: '50500116', desc: 'ACOPLE 9 DB', tech: 'HFC' },
-            { sap: '50500117', desc: 'ACOPLE 12 DB', tech: 'HFC' },
-            { sap: '0300048',  desc: 'AMPLIFICADOR S/FUENTE', tech: 'HFC' },
-            { sap: '70600007', desc: 'ATENUADOR 3 DB', tech: 'HFC' },
-            { sap: '70600009', desc: 'ATENUADOR 6 DB', tech: 'HFC' },
-            { sap: '70600010', desc: 'ATENUADOR 8 DB', tech: 'HFC' },
-            { sap: '70600001', desc: 'ATENUADOR 10 DB', tech: 'HFC' },
-            { sap: '70600002', desc: 'ATENUADOR 12 DB', tech: 'HFC' },
-            { sap: '50100110', desc: 'DIVISOR X 2 VIAS', tech: 'HFC' },
-            { sap: '50100111', desc: 'DIVISOR X 3 VIAS', tech: 'HFC' },
-            { sap: '50100112', desc: 'DIVISOR X 4 VIAS', tech: 'HFC' },
-            { sap: '90200012', desc: 'FILTRO NARANJA', tech: 'HFC' },
-            { sap: '40300030', desc: 'FUENTE D/ALIM. AMPLI DOM.', tech: 'HFC' },
-            { sap: '140110033', desc: 'PATCH UTP 1,8 MTS', tech: 'HFC' },
-            { sap: '300300326', desc: 'TAPA CIEGA TROQUELADA', tech: 'HFC' },
-            { sap: '170900092', desc: 'TAPA D/ PROFUNDIDAD 20MM', tech: 'HFC' },
-            { sap: '170900016', desc: 'TAPA H-H', tech: 'HFC' },
-            { sap: '170600003', desc: 'EQU. IN-LINE 3DB BDA.VDE.BLANCA', tech: 'HFC' },
-            { sap: '170600006', desc: 'EQU. IN-LINE 6DB BDA.VDE.NEGRA', tech: 'HFC' },
-            { sap: '170600008', desc: 'EQU. IN-LINE 9DB BDA.VDE.GRIS', tech: 'HFC' },
-            { sap: '170600011', desc: 'EQU. IN-LINE 12DB BDA.VDE.MARRON', tech: 'HFC' },
-            { sap: '170610001', desc: 'SIMU. IN-LINE 3DB BDA.VIOLTA.BCA', tech: 'HFC' },
-            { sap: '170610002', desc: 'SIMU. IN-LINE 6DB BDA.VIOLTA.NGA', tech: 'HFC' },
-            { sap: '170610003', desc: 'SIMU. IN-LINE 9DB BDA.VIOLTA.GRIS', tech: 'HFC' },
-            { sap: '170610004', desc: 'SIMU. IN-LINE 12DB BDA.VIOLTA.MA', tech: 'HFC' },
-            { sap: '20100196', desc: 'CBL.DROP 20 MT P/MONTANTE EDIF', tech: 'FTTH' },
-            { sap: '20300002', desc: 'CBL.DROP SEMI.CONEC. 40 M (PALIER)', tech: 'FTTH' },
-            { sap: '20310019', desc: 'CBL.DROP SEMI.CONEC. 80 M (PALIER)', tech: 'FTTH' },
-            { sap: '20300004', desc: 'CBL.DROP PLANO 40M G.657 CONECT.REFORZ.', tech: 'FTTH' },
-            { sap: '20310031', desc: 'CBL.DROP PLANO 70M G.657 CONECT.REFORZ.', tech: 'FTTH' },
-            { sap: '20310032', desc: 'CBL.DROP PLANO 100M G.657 CONECT.REFORZ.', tech: 'FTTH' },
-            { sap: '20310013', desc: 'CBL.DROP REDONDO 100 M', tech: 'FTTH' },
-            { sap: '20310012', desc: 'CBL.DROP REDONDO 150 M', tech: 'FTTH' },
-            { sap: '20310014', desc: 'CBL.DROP REDONDO 200 M', tech: 'FTTH' },
-            { sap: '20710003', desc: 'CONECT.OPT.MEC.SC/APC P/CBL.DROP', tech: 'FTTH' },
-            { sap: '11200138', desc: 'CADENA P/ RETENCION', tech: 'FTTH' },
-            { sap: '20710010', desc: 'RETEN PLANO FTTH', tech: 'FTTH' },
-            { sap: '20310001', desc: 'RETEN REDONDO FTTH', tech: 'FTTH' },
-            { sap: '70400109', desc: 'TARJETA PARA DROP CODIGO BARRA', tech: 'FTTH' },
-            { sap: '20610638', desc: 'PATCHCORD FTTH X 2 MTS', tech: 'FTTH' }
-        ];
-
-        const SAP_DRIVE_EQUIVALENCES = {
-            '50100115': '50500115', '50100116': '50500116', '50100117': '50500117',
-            '40300046': '0300048',  '170600007': '70600007', '170600009': '70600009',
-            '170600010': '70600010', '170600001': '70600001', '170600002': '70600002',
-            '30500035': '0500035',  '180200012': '90200012', '211200138': '11200138',
-            '170400109': '70400109'
-        };
-
-        const DEFAULT_TOOLS_EPP_CATALOG = [
-            { sap: '80100001', desc: 'CASCO DE SEGURIDAD C/ARNES Y MENTONERA', cat: 'EPP' },
-            { sap: '80100002', desc: 'ANTEOJOS DE SEGURIDAD TRANSPARENTE', cat: 'EPP' },
-            { sap: '80100003', desc: 'ANTEOJOS DE SEGURIDAD OSCURO UV', cat: 'EPP' },
-            { sap: '80100004', desc: 'GUANTES DE PROTECCION MECANICA VAQUETA', cat: 'EPP' },
-            { sap: '80100005', desc: 'GUANTES ANTICORTE NITRILO', cat: 'EPP' },
-            { sap: '80100006', desc: 'GUANTES DIELECTRICOS CLASE 0', cat: 'EPP' },
-            { sap: '80100007', desc: 'ARNES DE SEGURIDAD ANTICAIDAS C/CABO VIDA', cat: 'EPP' },
-            { sap: '80100008', desc: 'CHALECO REFLECTIVO ALTA VISIBILIDAD', cat: 'EPP' },
-            { sap: '80100009', desc: 'BOTIN DE SEGURIDAD DIELECTRICO', cat: 'EPP' },
-            { sap: '80100010', desc: 'CONO DE SEGURIDAD REFLECTIVO 70CM', cat: 'EPP' },
-            { sap: '80200001', desc: 'PELACABLE COAXIL RG-6 ROTATIVO', cat: 'HERRAMIENTA' },
-            { sap: '80200002', desc: 'CRIMPEADORA DE COMPRESION RG-6 / RG-11', cat: 'HERRAMIENTA' },
-            { sap: '80200003', desc: 'CRIMPEADORA RJ45 / RJ11', cat: 'HERRAMIENTA' },
-            { sap: '80200004', desc: 'PELADORA DE FIBRA OPTICA DROP', cat: 'HERRAMIENTA' },
-            { sap: '80200005', desc: 'PELADORA DE ACRILATO 3 ORIFICIOS FTTH', cat: 'HERRAMIENTA' },
-            { sap: '80200006', desc: 'CORTADORA DE PRECISION FIBRA (CLEAVER)', cat: 'HERRAMIENTA' },
-            { sap: '80200007', desc: 'MEDIDOR DE POTENCIA OPTICA (OPM)', cat: 'INSTRUMENTO' },
-            { sap: '80200008', desc: 'LOCALIZADOR VISUAL DE FALLAS (LAPIZ OPTICO VFL)', cat: 'INSTRUMENTO' },
-            { sap: '80200009', desc: 'DETECTOR DE TENSION INDUCTIVO (BUSCAPOLO)', cat: 'INSTRUMENTO' },
-            { sap: '80200010', desc: 'PINZA DE PUNTA AISLADA 1000V', cat: 'HERRAMIENTA' },
-            { sap: '80200011', desc: 'ALICATE DE CORTE OBLICUO AISLADO 1000V', cat: 'HERRAMIENTA' },
-            { sap: '80200012', desc: 'PINZA UNIVERSAL AISLADA 1000V', cat: 'HERRAMIENTA' },
-            { sap: '80200013', desc: 'JUEGO DESTORNILLADORES AISLADOS PHILLIPS/PLANO', cat: 'HERRAMIENTA' },
-            { sap: '80200014', desc: 'LLAVE TORQUIMETRICA 7/16 PARA CONECTOR F', cat: 'HERRAMIENTA' },
-            { sap: '80200015', desc: 'LLAVE DE SEGURIDAD PARA TERMINADORES', cat: 'HERRAMIENTA' },
-            { sap: '80200016', desc: 'ROTOMARTILLO PERCUTOR A BATERIA', cat: 'HERRAMIENTA' },
-            { sap: '80200017', desc: 'MECHA WIDIA PASAMURO 8MM X 300MM', cat: 'HERRAMIENTA' },
-            { sap: '80200018', desc: 'ESCALERA EXTENSIBLE FIBRA DE VIDRIO', cat: 'HERRAMIENTA' },
-            { sap: '80200019', desc: 'LINGA DE AMARRE PARA ESCALERA EN POSTE', cat: 'EPP' },
-            { sap: '80200020', desc: 'DISPENSADOR ALCOHOL ISOPROPILICO + PANOS', cat: 'INSUMO' }
-        ];
-
-        function initIndexedDB() {
-            return new Promise((resolve, reject) => {
-                const req = indexedDB.open(DB_NAME, DB_VERSION);
-                req.onupgradeneeded = (e) => {
-                    const database = e.target.result;
-                    if (!database.objectStoreNames.contains('materials')) {
-                        database.createObjectStore('materials', { keyPath: 'sap' });
-                    }
-                    if (!database.objectStoreNames.contains('equipments')) {
-                        database.createObjectStore('equipments', { keyPath: 'serial' });
-                    }
-                    if (!database.objectStoreNames.contains('history')) {
-                        database.createObjectStore('history', { keyPath: 'id', autoIncrement: true });
-                    }
-                    if (!database.objectStoreNames.contains('recuperados')) {
-                        database.createObjectStore('recuperados', { keyPath: 'id', autoIncrement: true });
-                    }
-                };
-                req.onsuccess = (e) => {
-                    db = e.target.result;
-                    resolve(db);
-                };
-                req.onerror = (e) => reject(e.target.error);
-            });
-        }
-
-        function dbGetAll(storeName) {
-            return new Promise((resolve) => {
-                if (!db) return resolve([]);
-                const tx = db.transaction(storeName, 'readonly');
-                const req = tx.objectStore(storeName).getAll();
-                req.onsuccess = () => resolve(req.result || []);
-                req.onerror = () => resolve([]);
-            });
-        }
-
-        function dbGet(storeName, key) {
-            return new Promise((resolve) => {
-                if (!db) return resolve(null);
-                const tx = db.transaction(storeName, 'readonly');
-                const req = tx.objectStore(storeName).get(key);
-                req.onsuccess = () => resolve(req.result || null);
-                req.onerror = () => resolve(null);
-            });
-        }
-
-        function dbPut(storeName, obj) {
-            return new Promise((resolve, reject) => {
-                if (!db) return resolve();
-                const tx = db.transaction(storeName, 'readwrite');
-                const req = tx.objectStore(storeName).put(obj);
-                req.onsuccess = () => resolve(req.result);
-                req.onerror = (e) => reject(e.target.error);
-            });
-        }
-
-        function dbDelete(storeName, key) {
-            return new Promise((resolve) => {
-                if (!db) return resolve();
-                const tx = db.transaction(storeName, 'readwrite');
-                const req = tx.objectStore(storeName).delete(key);
-                req.onsuccess = () => resolve();
-                req.onerror = () => resolve();
-            });
-        }
-
-        async function seedInitialCatalogIfEmpty() {
-            const existing = await dbGetAll('materials');
-            if (existing.length === 0) {
-                for (const item of OFFICIAL_SAP_CATALOG) {
-                    await dbPut('materials', {
-                        sap: item.sap,
-                        desc: item.desc,
-                        tech: item.tech,
-                        stock: 0,
-                        ideal: 0,
-                        stockSap: 0,
-                        favorite: false
-                    });
-                }
-            }
-        }
-
-        // =========================================================
-        // 3. UTILIDADES GENERALES, TOASTS Y CORREO OFICIAL
-        // =========================================================
-        const NACHO_DEPOSITO_EMAIL = 'jfeijoo@personal.com.ar';
-        let activeMailDraft = { subject: '', body: '', attachmentNote: '' };
-
-        function showToast(message, type = 'info') {
-            const container = document.getElementById('toast-container');
-            if (!container) return;
-            const colors = {
-                success: 'bg-emerald-950/95 border-emerald-500/60 text-emerald-200',
-                error: 'bg-rose-950/95 border-rose-500/60 text-rose-200',
-                warning: 'bg-amber-950/95 border-amber-500/60 text-amber-200',
-                info: 'bg-slate-900/95 border-blue-500/50 text-slate-100'
-            };
-            const icons = {
-                success: 'fa-circle-check text-emerald-400',
-                error: 'fa-circle-xmark text-rose-400',
-                warning: 'fa-triangle-exclamation text-amber-400',
-                info: 'fa-circle-info text-blue-400'
-            };
-            const el = document.createElement('div');
-            el.className = `pointer-events-auto border rounded-xl px-4 py-3 shadow-2xl text-xs font-semibold flex items-center gap-2.5 transition-all ${colors[type] || colors.info}`;
-            el.innerHTML = `<i class="fa-solid ${icons[type] || icons.info} text-sm shrink-0"></i><span>${escapeHtml(message)}</span>`;
-            container.appendChild(el);
-            setTimeout(() => {
-                el.style.opacity = '0';
-                setTimeout(() => el.remove(), 300);
-            }, 4000);
-        }
-
-        function escapeHtml(str) {
-            return String(str ?? '')
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;');
-        }
-
-        function copyTextSafe(text) {
-            const ta = document.createElement('textarea');
-            ta.value = text;
-            ta.style.position = 'fixed';
-            ta.style.opacity = '0';
-            document.body.appendChild(ta);
-            ta.select();
-            try { document.execCommand('copy'); } catch (e) {}
-            document.body.removeChild(ta);
-        }
-
-        function formatDateTimeNow() {
-            const d = new Date();
-            const pad = n => String(n).padStart(2, '0');
-            return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-        }
-
-        function getTodayDateStr() {
-            const d = new Date();
-            const pad = n => String(n).padStart(2, '0');
-            return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
-        }
-
-        function downloadFileBlob(content, filename, mimeType) {
-            const blob = content instanceof Blob ? content : new Blob([content], { type: mimeType });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = filename;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            setTimeout(() => URL.revokeObjectURL(url), 1000);
-        }
-
-        function openOfficialMailComposer(subject, body, attachmentNote = '', defaultTo = '') {
-            activeMailDraft = { subject, body, attachmentNote };
-            const modal = document.getElementById('mail-composer-modal');
-            const toInput = document.getElementById('mail-composer-to');
-            const subInput = document.getElementById('mail-composer-subject');
-            const bodyInput = document.getElementById('mail-composer-body');
-            const noticeBox = document.getElementById('mail-attachment-notice');
-            const noticeTxt = document.getElementById('mail-attachment-notice-text');
-
-            if (subInput) subInput.value = subject;
-            if (bodyInput) bodyInput.value = body;
-            const savedEmails = JSON.parse(localStorage.getItem('tecostock_saved_emails_v1') || '[]');
-            if (toInput) toInput.value = defaultTo || savedEmails[0] || '';
-
-            if (attachmentNote && noticeBox && noticeTxt) {
-                noticeTxt.textContent = attachmentNote;
-                noticeBox.classList.remove('hidden');
-            } else if (noticeBox) {
-                noticeBox.classList.add('hidden');
-            }
-
-            renderSavedEmailChips();
-            if (modal) modal.classList.remove('hidden');
-        }
-
-        function closeMailComposerModal() {
-            const modal = document.getElementById('mail-composer-modal');
-            if (modal) modal.classList.add('hidden');
-        }
-
-        function renderSavedEmailChips() {
-            const bar = document.getElementById('mail-saved-recipients-bar');
-            if (!bar) return;
-            const savedEmails = JSON.parse(localStorage.getItem('tecostock_saved_emails_v1') || '[]');
-            const allSuggestions = [NACHO_DEPOSITO_EMAIL, ...savedEmails.filter(x => x.toLowerCase() !== NACHO_DEPOSITO_EMAIL)];
-            bar.innerHTML = allSuggestions.map(em => `
-                <button type="button" onclick="document.getElementById('mail-composer-to').value='${escapeHtml(em)}'" class="px-2 py-0.5 rounded-md bg-slate-800 hover:bg-blue-600/30 border border-slate-700 text-[10px] font-semibold text-blue-300">
-                    ${em === NACHO_DEPOSITO_EMAIL ? 'Nacho (' + escapeHtml(em) + ')' : escapeHtml(em)}
-                </button>
-            `).join('');
-        }
-
-        function copyMailComposerBody() {
-            const body = document.getElementById('mail-composer-body')?.value || '';
-            copyTextSafe(body);
-            showToast('Texto del informe copiado al portapapeles.', 'success');
-        }
-
-        function dispatchOfficialMail(provider) {
-            const to = (document.getElementById('mail-composer-to')?.value || '').trim();
-            const subject = (document.getElementById('mail-composer-subject')?.value || '').trim();
-            const body = (document.getElementById('mail-composer-body')?.value || '').trim();
-
-            if (to && to.includes('@')) {
-                let saved = JSON.parse(localStorage.getItem('tecostock_saved_emails_v1') || '[]');
-                saved = [to, ...saved.filter(x => x.toLowerCase() !== to.toLowerCase())].slice(0, 5);
-                localStorage.setItem('tecostock_saved_emails_v1', JSON.stringify(saved));
-            }
-
-            copyTextSafe(body);
-            if (provider === 'hotmail') {
-                const url = `https://outlook.live.com/mail/0/deeplink/compose?to=${encodeURIComponent(to)}&subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-                window.open(url, '_blank');
-                showToast('Abriendo Hotmail / Outlook con el informe listo.', 'success');
-            } else if (provider === 'gmail') {
-                const url = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(to)}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-                window.open(url, '_blank');
-                showToast('Abriendo Gmail Web con el informe listo.', 'success');
-            } else {
-                window.location.href = `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-                showToast('Abriendo aplicación de correo...', 'info');
-            }
-            closeMailComposerModal();
-        }
-
-        // =========================================================
-        // 4. NAVEGACIÓN PRINCIPAL Y CONFIGURACIÓN DE ALMACÉN
-        // =========================================================
         function updateAlmacenLabels() {
             const badge = document.getElementById('header-almacen-badge');
             const stockTitle = document.getElementById('stock-almacen-title');
@@ -5120,28 +4613,446 @@ Devolvé JSON puro:
         }
 
         window.addEventListener('DOMContentLoaded', async () => {
+            restoreAllCollapsibleCardsState();
             const devId = getOrCreateDeviceId();
             const devEl = document.getElementById('login-device-id-display');
             if (devEl) devEl.textContent = `#${devId}`;
-
-            await initIndexedDB();
-            await seedInitialCatalogIfEmpty();
             updateGeminiStatusUI();
-            updateAlmacenLabels();
-
-            const savedProfileRaw = localStorage.getItem(LICENSE_STORAGE_FLAG);
-            if (savedProfileRaw) {
-                try {
-                    const parsed = JSON.parse(savedProfileRaw);
-                    if (parsed && parsed.legajo && parsed.almacen) {
-                        activeLicenseProfile = parsed;
-                        applyUnlockedSession();
-                        return;
-                    }
-                } catch (e) {}
-            }
+            checkSavedLicenseSession();
+            await initDatabaseAndSeedIfEmpty();
             await loadAllViews();
         });
+
+        // =========================================================
+        // 11. UTILIDADES GENERALES, CORREO OFICIAL, LICENCIAS E INDEXEDDB
+        // =========================================================
+        const NACHO_DEPOSITO_EMAIL = 'jfeijoo@personal.com.ar';
+        const SAVED_RECIPIENTS_KEY = 'tecostock_mail_recipients_v1';
+        const DEVICE_ID_STORAGE_KEY = 'tecostock_device_hw_id_v1';
+        const LICENSE_SESSION_KEY = 'tecostock_active_license_v1';
+        let currentAlmacen = localStorage.getItem('tecostock_almacen_code') || 'NNN';
+        let activeLicenseProfile = null;
+        let dbInstance = null;
+
+        const AUTHORIZED_EPP_SUPERVISORS = {
+            'U599643': { legajo: 'U599643', name: 'Gustavo Quiroga' },
+            'U610330': { legajo: 'U610330', name: 'Emiliano Alvarez' }
+        };
+
+        const VALID_LICENSES = {
+            '13045130': { almacen: 'S036', role: 'ADMIN', legajo: '13045130', name: 'Leito AS' },
+            'LEITOAS34696094': { almacen: 'S036', role: 'ADMIN', legajo: '13045130', name: 'Leito AS' },
+            'QUIROGA599643': { almacen: 'S901', role: 'SUPERVISOR', legajo: 'U599643', name: 'Gustavo Quiroga' },
+            'TEST901': { almacen: 'S901', role: 'SUPERVISOR', legajo: 'U599643', name: 'Gustavo Quiroga' },
+            'TEST902': { almacen: 'S902', role: 'SUPERVISOR', legajo: 'U610330', name: 'Emiliano Alvarez' },
+            'TEST903': { almacen: 'S903', role: 'SUPERVISOR', legajo: 'SUP903', name: 'Supervisor 3' },
+            'TEST904': { almacen: 'S904', role: 'SUPERVISOR', legajo: 'SUP904', name: 'Supervisor 4' },
+            'TEST905': { almacen: 'S905', role: 'SUPERVISOR', legajo: 'SUP905', name: 'Supervisor 5' }
+        };
+
+        const SAP_DRIVE_EQUIVALENCES = {
+            '10100030': '10100030',
+            '10100033': '10100033',
+            '10410021': '10410021'
+        };
+
+        const OFFICIAL_SAP_CATALOG = [
+            { sap: '10100030', desc: 'CABLE RG-6 CON PORT NEGRO x 305', tech: 'HFC' },
+            { sap: '10100033', desc: 'CABLE RG-6 SIN PORT BLANCO x 153', tech: 'HFC' },
+            { sap: '10100051', desc: 'CONECTOR COMPRESION RG-6', tech: 'HFC' },
+            { sap: '10100060', desc: 'SPLITTER 2 VIAS 1 GHZ', tech: 'HFC' },
+            { sap: '10100061', desc: 'SPLITTER 3 VIAS 1 GHZ', tech: 'HFC' },
+            { sap: '10100062', desc: 'SPLITTER 4 VIAS 1 GHZ', tech: 'HFC' },
+            { sap: '10100080', desc: 'FILTRO PASA ALTO / ATENUADOR', tech: 'HFC' },
+            { sap: '10100095', desc: 'GRAMPA CABLE COAXIL / UTP', tech: 'HFC' },
+            { sap: '10100110', desc: 'PRECINTO PLASTICO NEGRO 150MM', tech: 'HFC' },
+            { sap: '10100125', desc: 'CINTA AISLADORA / AUTOSOLDABLE', tech: 'HFC' },
+            { sap: '10410021', desc: 'CABLE UTP CAT 5E / 6 x 305', tech: 'FTTH' },
+            { sap: '10410040', desc: 'CABLE DROP FIBRA OPTICA 1 FO', tech: 'FTTH' },
+            { sap: '10410055', desc: 'CONECTOR MECANICO SC/APC', tech: 'FTTH' },
+            { sap: '10410056', desc: 'CONECTOR MECANICO SC/UPC', tech: 'FTTH' },
+            { sap: '10410070', desc: 'ROSETA OPTICA INTERIOR 2 PUERTOS', tech: 'FTTH' },
+            { sap: '10410082', desc: 'PATCHCORD FIBRA SC/APC - SC/APC 2M', tech: 'FTTH' },
+            { sap: '10410090', desc: 'TENSOR / MORSETO DROP FTTH', tech: 'FTTH' },
+            { sap: '10410105', desc: 'FICHA RJ-45 CAT 5E / 6', tech: 'FTTH' },
+            { sap: '10410120', desc: 'IDENTIFICADOR DROP LETRA A-Z', tech: 'FTTH' },
+            { sap: '10410121', desc: 'IDENTIFICADOR DROP NUMERO 0-9', tech: 'FTTH' }
+        ];
+
+        const DEFAULT_TOOLS_EPP_CATALOG = [
+            { sap: '20001001', desc: 'CASCO DE SEGURIDAD CON BARBIJO', cat: 'EPP' },
+            { sap: '20001002', desc: 'ANTEOJOS DE SEGURIDAD TRANSPARENTES', cat: 'EPP' },
+            { sap: '20001003', desc: 'ANTEOJOS DE SEGURIDAD OSCUROS', cat: 'EPP' },
+            { sap: '20001004', desc: 'GUANTES DIELECTRICOS / ANTICORTE', cat: 'EPP' },
+            { sap: '20001005', desc: 'GUANTES DE VAQUETA REFORZADOS', cat: 'EPP' },
+            { sap: '20001006', desc: 'BOTINES DE SEGURIDAD DIELECTRICOS', cat: 'EPP' },
+            { sap: '20001007', desc: 'ARNES DE SEGURIDAD ANTICAIDAS', cat: 'EPP' },
+            { sap: '20001008', desc: 'CABO DE VIDA CON AMORTIGUADOR', cat: 'EPP' },
+            { sap: '20001009', desc: 'CHALECO REFLECTIVO ALTA VISIBILIDAD', cat: 'EPP' },
+            { sap: '20001010', desc: 'PROTECTOR SOLAR / REPELENTE', cat: 'EPP' },
+            { sap: '20002001', desc: 'PINZA COMPRESION RG-6 / RG-11', cat: 'HERRAMIENTA' },
+            { sap: '20002002', desc: 'PELACABLES COAXIL ROTATIVO', cat: 'HERRAMIENTA' },
+            { sap: '20002003', desc: 'CRIMPEADORA RJ-45 / RJ-11', cat: 'HERRAMIENTA' },
+            { sap: '20002004', desc: 'PELADORA FIBRA OPTICA DROP / BUFFER', cat: 'HERRAMIENTA' },
+            { sap: '20002005', desc: 'CORTADORA DE PRECISION FIBRA (CLEAVER)', cat: 'HERRAMIENTA' },
+            { sap: '20002006', desc: 'POWER METER OPTICO (MEDIDOR POTENCIA)', cat: 'HERRAMIENTA' },
+            { sap: '20002007', desc: 'LOCALIZADOR VISUAL DE FALLAS (VFL LASER)', cat: 'HERRAMIENTA' },
+            { sap: '20002008', desc: 'TALADRO PERCUTOR INALAMBRICO', cat: 'HERRAMIENTA' },
+            { sap: '20002009', desc: 'JUEGO DE MECHAS WIDIA (6/8/10MM)', cat: 'HERRAMIENTA' },
+            { sap: '20002010', desc: 'ESCALERA EXTENSIBLE FIBRA DE VIDRIO', cat: 'HERRAMIENTA' }
+        ];
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function formatDateTimeNow() {
+            const d = new Date();
+            const dd = String(d.getDate()).padStart(2, '0');
+            const mm = String(d.getMonth() + 1).padStart(2, '0');
+            const yyyy = d.getFullYear();
+            const hh = String(d.getHours()).padStart(2, '0');
+            const min = String(d.getMinutes()).padStart(2, '0');
+            return `${dd}/${mm}/${yyyy} ${hh}:${min}`;
+        }
+
+        function getTodayDateStr() {
+            return formatDateTimeNow().split(' ')[0];
+        }
+
+        function showToast(msg, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const colors = {
+                success: 'bg-emerald-950/95 border-emerald-500/50 text-emerald-200',
+                error: 'bg-rose-950/95 border-rose-500/50 text-rose-200',
+                warning: 'bg-amber-950/95 border-amber-500/50 text-amber-200',
+                info: 'bg-slate-900/95 border-blue-500/50 text-blue-200'
+            };
+            const el = document.createElement('div');
+            el.className = `pointer-events-auto border rounded-xl px-4 py-3 text-xs font-semibold shadow-2xl transition-all ${colors[type] || colors.info}`;
+            el.textContent = msg;
+            container.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                setTimeout(() => el.remove(), 300);
+            }, 3400);
+        }
+
+        function copyTextSafe(text) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try { document.execCommand('copy'); } catch (e) {}
+            ta.remove();
+        }
+
+        function downloadFileBlob(content, filename, mimeType) {
+            const blob = new Blob([content], { type: mimeType });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
+        // Correo Oficial (Hotmail / Outlook / Gmail / App Correo)
+        function openOfficialMailComposer(subject, body, attachmentHint = '', defaultRecipient = '') {
+            const modal = document.getElementById('mail-composer-modal');
+            const toInput = document.getElementById('mail-composer-to');
+            const subInput = document.getElementById('mail-composer-subject');
+            const bodyInput = document.getElementById('mail-composer-body');
+            const noticeBox = document.getElementById('mail-attachment-notice');
+            const noticeTxt = document.getElementById('mail-attachment-notice-text');
+
+            if (subInput) subInput.value = subject || '';
+            if (bodyInput) bodyInput.value = body || '';
+            if (toInput) toInput.value = defaultRecipient || '';
+            if (noticeBox && noticeTxt) {
+                if (attachmentHint) {
+                    noticeTxt.textContent = attachmentHint;
+                    noticeBox.classList.remove('hidden');
+                } else {
+                    noticeBox.classList.add('hidden');
+                }
+            }
+            renderSavedMailRecipientsBar();
+            modal?.classList.remove('hidden');
+        }
+
+        function closeMailComposerModal() {
+            document.getElementById('mail-composer-modal')?.classList.add('hidden');
+        }
+
+        function copyMailComposerBody() {
+            const body = document.getElementById('mail-composer-body')?.value || '';
+            copyTextSafe(body);
+            showToast('Texto del correo copiado.', 'success');
+        }
+
+        function renderSavedMailRecipientsBar() {
+            const bar = document.getElementById('mail-saved-recipients-bar');
+            if (!bar) return;
+            let list = [];
+            try { list = JSON.parse(localStorage.getItem(SAVED_RECIPIENTS_KEY) || '[]'); } catch (e) {}
+            if (!list.includes(NACHO_DEPOSITO_EMAIL)) list.unshift(NACHO_DEPOSITO_EMAIL);
+            bar.innerHTML = list.slice(0, 5).map(email => `
+                <button type="button" onclick="document.getElementById('mail-composer-to').value='${escapeHtml(email)}'" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-blue-600/30 border border-slate-700 text-[11px] text-slate-300 font-medium">
+                    ${escapeHtml(email)}
+                </button>
+            `).join('');
+        }
+
+        function dispatchOfficialMail(provider) {
+            const to = (document.getElementById('mail-composer-to')?.value || '').trim();
+            const subject = document.getElementById('mail-composer-subject')?.value || '';
+            const body = document.getElementById('mail-composer-body')?.value || '';
+            if (to) {
+                try {
+                    const list = JSON.parse(localStorage.getItem(SAVED_RECIPIENTS_KEY) || '[]').filter(x => x !== to);
+                    list.unshift(to);
+                    localStorage.setItem(SAVED_RECIPIENTS_KEY, JSON.stringify(list.slice(0, 8)));
+                } catch (e) {}
+            }
+            const encTo = encodeURIComponent(to);
+            const encSub = encodeURIComponent(subject);
+            const encBody = encodeURIComponent(body);
+
+            if (provider === 'hotmail') {
+                window.open(`https://outlook.live.com/mail/0/deeplink/compose?to=${encTo}&subject=${encSub}&body=${encBody}`, '_blank');
+            } else if (provider === 'gmail') {
+                window.open(`https://mail.google.com/mail/?view=cm&fs=1&to=${encTo}&su=${encSub}&body=${encBody}`, '_blank');
+            } else {
+                window.location.href = `mailto:${to}?subject=${encSub}&body=${encBody}`;
+            }
+            closeMailComposerModal();
+        }
+
+        // Control de Licencias, Roles y Activación por Equipo
+        function getOrCreateDeviceId() {
+            let id = localStorage.getItem(DEVICE_ID_STORAGE_KEY);
+            if (!id) {
+                id = Math.floor(0x1000 + Math.random() * 0xEFFF).toString(16).toUpperCase();
+                localStorage.setItem(DEVICE_ID_STORAGE_KEY, id);
+            }
+            return id;
+        }
+
+        function computeDeviceActivationCode(legajo, deviceId) {
+            const str = `${String(legajo).trim().toUpperCase()}-${String(deviceId).trim().toUpperCase()}-AS2026`;
+            let hash = 2166136261;
+            for (let i = 0; i < str.length; i++) {
+                hash ^= str.charCodeAt(i);
+                hash = Math.imul(hash, 16777619);
+            }
+            return (hash >>> 0).toString(36).toUpperCase().padStart(6, '0').slice(-6);
+        }
+
+        function requestDeviceActivationWhatsApp() {
+            const legajo = (document.getElementById('license-legajo-input')?.value || '').trim().toUpperCase() || 'SIN_LEGAJO';
+            const almacen = (document.getElementById('license-almacen-input')?.value || '').trim().toUpperCase() || 'NNN';
+            const devId = getOrCreateDeviceId();
+            const msg = `Hola Leito, te pido el código de activación para TecoStock AS:\n• Legajo: *${legajo}*\n• Almacén: *${almacen}*\n• ID Equipo: *#${devId}*`;
+            window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+        }
+
+        function openAdminActivationModal() {
+            document.getElementById('admin-activation-modal')?.classList.remove('hidden');
+        }
+
+        function updateAdminGeneratedCode() {
+            const leg = (document.getElementById('admin-gen-legajo')?.value || '').trim().toUpperCase();
+            const dev = (document.getElementById('admin-gen-device')?.value || '').replace('#', '').trim().toUpperCase();
+            const out = document.getElementById('admin-gen-output-code');
+            if (out) out.textContent = (leg && dev) ? computeDeviceActivationCode(leg, dev) : '------';
+        }
+
+        function copyAdminGeneratedCode() {
+            const code = document.getElementById('admin-gen-output-code')?.textContent || '';
+            if (!code || code === '------') return;
+            copyTextSafe(code);
+            showToast(`Código ${code} copiado.`, 'success');
+        }
+
+        function sendAdminGeneratedCodeWhatsApp() {
+            const leg = (document.getElementById('admin-gen-legajo')?.value || '').trim().toUpperCase();
+            const dev = (document.getElementById('admin-gen-device')?.value || '').replace('#', '').trim().toUpperCase();
+            const code = document.getElementById('admin-gen-output-code')?.textContent || '';
+            if (!code || code === '------') return;
+            const msg = `✅ *Habilitación TecoStock AS*\n• Legajo: *${leg}*\n• ID Equipo: *#${dev}*\n• Código de Activación: *${code}*`;
+            window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+        }
+
+        function applyRoleLayoutAndPermissions(profile) {
+            activeLicenseProfile = profile;
+            const isAdmin = profile.role === 'ADMIN';
+            const isSupervisor = profile.role === 'SUPERVISOR' || /^S90[1-5]$/.test(profile.almacen || '') || !!AUTHORIZED_EPP_SUPERVISORS[profile.legajo];
+
+            document.getElementById('nav-btn-admin-gen')?.classList.toggle('hidden', !isAdmin);
+            document.getElementById('nav-btn-super-panel')?.classList.toggle('hidden', !isSupervisor);
+            document.getElementById('nav-btn-super-auth')?.classList.toggle('hidden', !isSupervisor);
+
+            const footerBadge = document.getElementById('footer-license-badge');
+            if (footerBadge) footerBadge.textContent = ` • ${profile.legajo} (${profile.almacen})`;
+
+            if (isSupervisor) {
+                const welcomeTitle = document.getElementById('super-home-welcome-title');
+                if (welcomeTitle && profile.name) welcomeTitle.textContent = `Supervisión RB68 - ${profile.name}`;
+                renderSupervisorEppApprovalsTable();
+                returnToSupervisorHome();
+            } else {
+                document.getElementById('view-supervisor-home')?.classList.add('hidden');
+                document.getElementById('main-tech-workspace')?.classList.remove('hidden');
+                ['nav-btn-cargar', 'nav-btn-stock', 'nav-btn-repo', 'nav-btn-historial'].forEach(id => {
+                    document.getElementById(id)?.classList.remove('hidden');
+                });
+            }
+        }
+
+        function checkSavedLicenseSession() {
+            try {
+                const saved = JSON.parse(localStorage.getItem(LICENSE_SESSION_KEY) || 'null');
+                if (saved && saved.legajo) {
+                    currentAlmacen = saved.almacen || currentAlmacen;
+                    updateAlmacenLabels();
+                    applyRoleLayoutAndPermissions(saved);
+                    document.getElementById('welcome-champion-modal')?.classList.add('hidden');
+                }
+            } catch (e) {}
+        }
+
+        function validateAndUnlockApp() {
+            const legajo = (document.getElementById('license-legajo-input')?.value || '').trim().toUpperCase();
+            const almacenInput = (document.getElementById('license-almacen-input')?.value || '').trim().toUpperCase();
+            const keyInput = (document.getElementById('license-key-input')?.value || '').trim().toUpperCase();
+            const actInput = (document.getElementById('license-activation-input')?.value || '').trim().toUpperCase();
+            const errEl = document.getElementById('license-error-msg');
+            const devId = getOrCreateDeviceId();
+
+            let profile = null;
+            if (VALID_LICENSES[keyInput]) {
+                const preset = VALID_LICENSES[keyInput];
+                profile = {
+                    legajo: legajo || preset.legajo,
+                    almacen: almacenInput || preset.almacen,
+                    role: preset.role,
+                    name: preset.name
+                };
+            } else if (legajo && almacenInput && keyInput) {
+                const expectedAct = computeDeviceActivationCode(legajo, devId);
+                if (actInput === expectedAct) {
+                    const isSup = !!AUTHORIZED_EPP_SUPERVISORS[legajo] || /^S90[1-5]$/.test(almacenInput);
+                    profile = {
+                        legajo,
+                        almacen: almacenInput,
+                        role: isSup ? 'SUPERVISOR' : 'TECH',
+                        name: AUTHORIZED_EPP_SUPERVISORS[legajo]?.name || legajo
+                    };
+                }
+            }
+
+            if (!profile) {
+                errEl?.classList.remove('hidden');
+                return;
+            }
+
+            errEl?.classList.add('hidden');
+            currentAlmacen = profile.almacen;
+            localStorage.setItem('tecostock_almacen_code', currentAlmacen);
+            localStorage.setItem(LICENSE_SESSION_KEY, JSON.stringify(profile));
+            updateAlmacenLabels();
+            applyRoleLayoutAndPermissions(profile);
+            document.getElementById('welcome-champion-modal')?.classList.add('hidden');
+            showToast(`Bienvenido ${profile.name || profile.legajo} (${currentAlmacen})`, 'success');
+        }
+
+        // IndexedDB Wrapper
+        function openTecoDatabase() {
+            return new Promise((resolve, reject) => {
+                if (dbInstance) return resolve(dbInstance);
+                const req = indexedDB.open('TecoStockAS_DB', 2);
+                req.onupgradeneeded = (e) => {
+                    const db = e.target.result;
+                    if (!db.objectStoreNames.contains('materials')) db.createObjectStore('materials', { keyPath: 'sap' });
+                    if (!db.objectStoreNames.contains('equipments')) db.createObjectStore('equipments', { keyPath: 'serial' });
+                    if (!db.objectStoreNames.contains('history')) db.createObjectStore('history', { keyPath: 'id', autoIncrement: true });
+                    if (!db.objectStoreNames.contains('recuperados')) db.createObjectStore('recuperados', { keyPath: 'id', autoIncrement: true });
+                };
+                req.onsuccess = (e) => {
+                    dbInstance = e.target.result;
+                    resolve(dbInstance);
+                };
+                req.onerror = (e) => reject(e.target.error);
+            });
+        }
+
+        async function dbGetAll(storeName) {
+            const db = await openTecoDatabase();
+            return new Promise((resolve) => {
+                const tx = db.transaction(storeName, 'readonly');
+                const req = tx.objectStore(storeName).getAll();
+                req.onsuccess = () => resolve(req.result || []);
+                req.onerror = () => resolve([]);
+            });
+        }
+
+        async function dbGet(storeName, key) {
+            const db = await openTecoDatabase();
+            return new Promise((resolve) => {
+                const tx = db.transaction(storeName, 'readonly');
+                const req = tx.objectStore(storeName).get(key);
+                req.onsuccess = () => resolve(req.result || null);
+                req.onerror = () => resolve(null);
+            });
+        }
+
+        async function dbPut(storeName, item) {
+            const db = await openTecoDatabase();
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(storeName, 'readwrite');
+                const req = tx.objectStore(storeName).put(item);
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = (e) => reject(e.target.error);
+            });
+        }
+
+        async function dbDelete(storeName, key) {
+            const db = await openTecoDatabase();
+            return new Promise((resolve) => {
+                const tx = db.transaction(storeName, 'readwrite');
+                const req = tx.objectStore(storeName).delete(key);
+                req.onsuccess = () => resolve();
+                req.onerror = () => resolve();
+            });
+        }
+
+        async function initDatabaseAndSeedIfEmpty() {
+            const existing = await dbGetAll('materials');
+            if (!existing.length) {
+                for (const item of OFFICIAL_SAP_CATALOG) {
+                    await dbPut('materials', {
+                        sap: item.sap,
+                        desc: item.desc,
+                        tech: item.tech,
+                        stock: 0,
+                        ideal: 0,
+                        stockSap: 0,
+                        favorite: false
+                    });
+                }
+            }
+        }
     </script>
 </body>
 </html>
