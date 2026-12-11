@@ -2364,6 +2364,7 @@
         // =========================================================
         // 3. UTILIDADES GENERALES, TOASTS Y CORREO OFICIAL
         // =========================================================
+        const NACHO_DEPOSITO_EMAIL = 'jfeijoo@personal.com.ar';
         let activeMailDraft = { subject: '', body: '', attachmentNote: '' };
 
         function showToast(message, type = 'info') {
@@ -2468,13 +2469,10 @@
             const bar = document.getElementById('mail-saved-recipients-bar');
             if (!bar) return;
             const savedEmails = JSON.parse(localStorage.getItem('tecostock_saved_emails_v1') || '[]');
-            if (!savedEmails.length) {
-                bar.innerHTML = '<span class="text-[10px] text-slate-500">Los correos que uses se guardarán aquí para acceso rápido.</span>';
-                return;
-            }
-            bar.innerHTML = savedEmails.map(em => `
+            const allSuggestions = [NACHO_DEPOSITO_EMAIL, ...savedEmails.filter(x => x.toLowerCase() !== NACHO_DEPOSITO_EMAIL)];
+            bar.innerHTML = allSuggestions.map(em => `
                 <button type="button" onclick="document.getElementById('mail-composer-to').value='${escapeHtml(em)}'" class="px-2 py-0.5 rounded-md bg-slate-800 hover:bg-blue-600/30 border border-slate-700 text-[10px] font-semibold text-blue-300">
-                    ${escapeHtml(em)}
+                    ${em === NACHO_DEPOSITO_EMAIL ? 'Nacho (' + escapeHtml(em) + ')' : escapeHtml(em)}
                 </button>
             `).join('');
         }
@@ -4848,7 +4846,7 @@ Devolvé JSON puro:
 
             const msg = `Hola Nacho,\n\nAutorizo la entrega de EPP / Herramientas:\n• N° Solicitud: ${reqId}\n• Móvil / Técnico: ${techInfo}\n• Código de Gestión: ${code}\n• Detalle:\n${rawDetail}\n\nSaludos.`;
             if (channel === 'mail') {
-                openOfficialMailComposer(`Autorización EPP / Herramientas - ${reqId} (${techInfo})`, msg);
+                openOfficialMailComposer(`Autorización EPP / Herramientas - ${reqId} (${techInfo})`, msg, '', NACHO_DEPOSITO_EMAIL);
             } else {
                 window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
             }
@@ -4886,7 +4884,7 @@ Devolvé JSON puro:
             const item = list[idx];
             if (!item) return;
             const msg = `Hola Nacho,\n\nReenvío autorización EPP / Herramientas:\n• N° Solicitud: ${item.reqId}\n• Móvil / Técnico: ${item.tech}\n• Código de Gestión: ${item.code}\n• Detalle: ${item.detail}\n\nSaludos.`;
-            if (channel === 'mail') openOfficialMailComposer(`Autorización EPP - ${item.reqId}`, msg);
+            if (channel === 'mail') openOfficialMailComposer(`Autorización EPP - ${item.reqId}`, msg, '', NACHO_DEPOSITO_EMAIL);
             else window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
         }
 
