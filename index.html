@@ -2648,17 +2648,22 @@
         async function resolveActiveGeminiModel(apiKey) {
             try {
                 const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
-                if (!res.ok) return 'gemini-2.0-flash';
+                if (!res.ok) return 'gemini-2.5-flash';
                 const data = await res.json();
                 const models = (data.models || []).filter(m =>
                     Array.isArray(m.supportedGenerationMethods) &&
                     m.supportedGenerationMethods.includes('generateContent') &&
-                    /gemini/i.test(m.name)
+                    /gemini/i.test(m.name) &&
+                    !/tts|audio|image|embedding|aqa|robotics|computer-use|live/i.test(m.name)
                 );
-                const preferred = models.find(m => /gemini-2\.5-flash|gemini-2\.0-flash|gemini-1\.5-flash/i.test(m.name));
-                return preferred ? preferred.name.replace('models/', '') : 'gemini-2.0-flash';
+                const preferred =
+                    models.find(m => /models\/gemini-2\.5-flash(-lite)?$/i.test(m.name)) ||
+                    models.find(m => /models\/gemini-2\.0-flash(-001|-lite)?$/i.test(m.name)) ||
+                    models.find(m => /flash/i.test(m.name)) ||
+                    models[0];
+                return preferred ? preferred.name.replace('models/', '') : 'gemini-2.5-flash';
             } catch (e) {
-                return 'gemini-2.0-flash';
+                return 'gemini-2.5-flash';
             }
         }
 
